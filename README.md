@@ -67,3 +67,7 @@ Nowhere. Your current scene, saved scenes and any objects you add to the Scale L
 - The nebula is fractal noise; the synthwave floor is a shader grid
 
 Size figures in the Scale Lab are typical values (a blue whale is about 25 m long, a hydrogen atom about 0.1 nm across). They're meant for building a feel for scale, not as reference data.
+
+## License
+
+[MIT](LICENSE). Use it, remix it, project it anywhere.
