@@ -1,9 +1,9 @@
 # Pixie Plot
 
-A whimsical 3D graphing world built for projecting onto a wall: pure black background, neon glow, and charms you can drag into Cartesian, cylindrical, spherical or framed coordinate systems.
+A whimsical, minimal 3D graphing world in earthy tones built for projecting onto a wall: pure black background, neon glow, and charms you can drag into Cartesian, cylindrical, spherical or framed coordinate systems.
 
 ## Run it
-Open `index.html` in a browser (it loads Three.js from a CDN, so it needs internet).
+Live at https://ozziekins.github.io/pixie-plot/ (GitHub Pages), or open `index.html` in a browser. It loads Three.js from a CDN, so it needs internet.
 
 ## What's inside
 - **Spaces:** Cartesian, cylindrical, spherical, box frame, or bare
@@ -13,3 +13,5 @@ Open `index.html` in a browser (it loads Three.js from a CDN, so it needs intern
 - **Plot:** animated surfaces, curves (butterfly, heart, Lorenz, Viviani) and your own `z = f(x, y, t)`
 - **Scale Lab:** real-size comparisons with a powers-of-ten zoom (atom vs elephant, whale vs manicured nail) and a log-scale size ladder
 - **Projector tools:** hide controls (H), fullscreen (F), mirror for rear projection, glow strength, dreamy auto-orbit
+- **Spotlight (S):** dims everything except the selected charm and drops a soft beam of light on it
+- **Scenes:** save the whole arrangement (charms, space, sky, palette, plot, camera, spotlight) and load it later; four starter scenes included. Scenes are stored in the browser you save them in.

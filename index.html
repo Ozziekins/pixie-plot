@@ -1,18 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pixie Plot</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Instrument+Serif:ital@0;1&display=swap">
 <style>
 /* Layout: full-bleed black WebGL stage; glass control islands float at the edges so the center stays clean for projection. */
 :root {
   --void: #000000;
-  --glass: rgba(20, 6, 24, 0.74);
-  --line: rgba(255, 170, 230, 0.22);
-  --ink: #fbe9f6;
-  --mute: #b99ab0;
-  --accent: #ff6ec7;
-  --danger: #ff7a8a;
-  --display: 'Shrikhand', 'Georgia', cursive;
+  --glass: rgba(16, 14, 12, 0.78);
+  --line: rgba(232, 218, 198, 0.14);
+  --ink: #ece4d8;
+  --mute: #9d9283;
+  --accent: #d9b48c;
+  --danger: #d98b78;
+  --display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
   --ui: 'Fredoka', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
   --topH: 76px;
@@ -35,7 +40,8 @@ button, input, select { font-family: var(--ui); }
 
 /* top bar */
 #topbar { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 8px 14px; }
-.logo { font-family: var(--display); font-size: 24px; line-height: 1; color: var(--accent); text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 65%, transparent); white-space: nowrap; }
+.logo { font-family: var(--display); font-style: italic; font-size: 28px; line-height: 1; color: var(--ink); white-space: nowrap; }
+.logo b { color: var(--accent); font-weight: 400; }
 .logo small { display: block; font-family: var(--ui); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); text-shadow: none; margin-top: 3px; }
 .group { display: flex; align-items: center; gap: 8px; }
 .group > .cap { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
@@ -46,7 +52,7 @@ button, input, select { font-family: var(--ui); }
 select, input[type=text], input[type=number] { background: rgba(0,0,0,.55); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; font-size: 13.5px; }
 .swatches { display: flex; gap: 6px; }
 .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
-.swatch.on { border-color: var(--ink); box-shadow: 0 0 10px var(--accent); }
+.swatch.on { border-color: var(--ink); }
 .spacer { flex: 1; }
 #panelBtn { display: none; }
 
@@ -66,19 +72,31 @@ select, input[type=text], input[type=number] { background: rgba(0,0,0,.55); colo
 /* right panel */
 #panel { position: fixed; right: 12px; top: var(--topH); width: 320px; max-height: calc(100% - var(--topH) - var(--botH)); z-index: 5; overflow-y: auto; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
-.tabs button { flex: 1; background: none; border: 0; color: var(--mute); font-size: 14px; font-weight: 500; padding: 6px 4px; border-radius: 10px; cursor: pointer; }
+.cap-label { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+#sceneForm .row input { flex: 1; min-width: 0; }
+.scene-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.scene-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.03); }
+.scene-list .sc-text { flex: 1; min-width: 0; }
+.scene-list .sc-name { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+.scene-list .sc-meta { font-size: 11.5px; color: var(--mute); }
+.scene-list .sc-acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.scene-list .btn { padding: 5px 10px; font-size: 12.5px; }
+.scene-list .empty { border-style: dashed; color: var(--mute); font-size: 12.5px; line-height: 1.4; }
+body.spot .tick, body.spot .axis-name, body.spot .const-name, body.spot .measure { opacity: .1; }
+.tick, .axis-name, .const-name, .measure { transition: opacity .6s; }
+.tabs button { flex: 1; background: none; border: 0; color: var(--mute); font-size: 13px; font-weight: 500; padding: 6px 2px; border-radius: 10px; cursor: pointer; }
 .tabs button.on { color: var(--ink); background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .tabsec { display: flex; flex-direction: column; gap: 12px; }
 .insp-head { display: flex; align-items: center; gap: 10px; }
 .insp-head img { width: 44px; height: 44px; }
 .insp-head .em { font-size: 32px; font-family: 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; }
-.insp-head h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 22px; color: var(--accent); }
+.insp-head h3 { margin: 0; font-family: var(--display); font-style: italic; font-weight: 400; font-size: 26px; color: var(--ink); }
 .coords { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .coords th { text-align: left; font: 500 10.5px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--mute); padding: 6px 6px 6px 0; vertical-align: top; width: 84px; }
 .coords td { padding: 5px 0; color: var(--ink); line-height: 1.5; }
 .coords tr { border-top: 1px solid rgba(255,255,255,.06); }
 .coords tr.active th { color: var(--accent); }
-.coords tr.active td { color: #fff; text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent); }
+.coords tr.active td { color: #fff; }
 .coords i { font-style: normal; color: var(--mute); }
 .field { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 8px; font-size: 13.5px; color: var(--mute); }
 .field input[type=range] { width: 100%; accent-color: var(--accent); }
@@ -121,7 +139,7 @@ details summary { cursor: pointer; font-size: 13.5px; color: var(--ink); }
 
 /* caption + toast */
 #caption { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--topH) + 4px); z-index: 4; text-align: center; pointer-events: none; max-width: min(760px, calc(100% - 32px)); }
-#capMain { font-family: var(--display); font-size: clamp(20px, 2.6vw, 34px); line-height: 1.2; color: #fff; text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 80%, transparent); text-wrap: balance; }
+#capMain { font-family: var(--display); font-style: italic; font-size: clamp(24px, 3vw, 40px); line-height: 1.15; color: var(--ink); text-shadow: 0 0 20px rgba(0,0,0,.9); text-wrap: balance; }
 #capSub { font-family: var(--mono); font-size: 13.5px; color: var(--mute); margin-top: 6px; }
 body.hide-ui #caption { top: 24px; }
 #toast { position: fixed; left: 50%; bottom: calc(var(--botH) + 6px); transform: translateX(-50%); z-index: 8; background: var(--glass); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 14px; pointer-events: none; opacity: 0; transition: opacity .3s; max-width: calc(100% - 32px); text-align: center; }
@@ -133,15 +151,15 @@ body.hide-ui #showUi { display: block; }
 
 /* 3D labels */
 .tick { font-family: var(--mono); font-size: 12px; opacity: .8; text-shadow: 0 0 6px #000, 0 0 2px #000; white-space: nowrap; }
-.axis-name { font-family: var(--display); font-size: 24px; text-shadow: 0 0 12px currentColor; white-space: nowrap; }
-.mini { font-family: var(--display); font-size: 18px; text-shadow: 0 0 10px currentColor; }
-.pill { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; color: #fff; background: rgba(0,0,0,.66); border: 1px solid var(--accent); border-radius: 999px; padding: 4px 10px; white-space: nowrap; box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent); }
+.axis-name { font-family: var(--display); font-style: italic; font-size: 28px; text-shadow: 0 0 6px #000; white-space: nowrap; }
+.mini { font-family: var(--display); font-style: italic; font-size: 22px; text-shadow: 0 0 6px #000; }
+.pill { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; color: #fff; background: rgba(0,0,0,.66); border: 1px solid var(--accent); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
 .measure { font-family: var(--mono); font-size: 13px; color: #000; background: #fff; border-radius: 6px; padding: 2px 7px; white-space: nowrap; box-shadow: 0 0 10px #fff8; }
 .scale-name { text-align: center; white-space: nowrap; font-size: 16px; color: #fff; text-shadow: 0 0 8px #000; }
 .scale-name span { display: block; font-family: var(--mono); font-size: 12.5px; color: var(--accent); }
 .ladder-name { text-align: center; white-space: nowrap; font-size: 12.5px; color: var(--ink); text-shadow: 0 0 6px #000; line-height: 1.2; }
 .ladder-name span { display: block; font-family: var(--mono); font-size: 11px; color: var(--mute); }
-.const-name { font-family: var(--display); font-size: 14px; opacity: .55; white-space: nowrap; }
+.const-name { font-family: var(--display); font-style: italic; font-size: 16px; opacity: .55; white-space: nowrap; }
 
 @media (max-width: 860px) {
   #panelBtn { display: inline-block; }
@@ -155,12 +173,16 @@ body.hide-ui #showUi { display: block; }
   .logo small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+[hidden] { display: none !important; }
+body { margin: 0; }
 </style>
+</head>
+<body>
 
 <div id="stage"></div>
 
 <header id="topbar" class="glass">
-  <div class="logo">Pixie Plot<small>3D projection world</small></div>
+  <div class="logo">Pixie <b>Plot</b><small>3D projection world</small></div>
   <div class="group"><span class="cap">Space</span>
     <div class="seg" id="systemSeg">
       <button data-v="cartesian">Cartesian</button>
@@ -199,6 +221,7 @@ body.hide-ui #showUi { display: block; }
     <button data-tab="inspect" class="on" type="button">Inspect</button>
     <button data-tab="plot" type="button">Plot</button>
     <button data-tab="scale" type="button">Scale Lab</button>
+    <button data-tab="scenes" type="button">Scenes</button>
   </div>
 
   <section class="tabsec" id="tab-inspect">
@@ -270,6 +293,19 @@ body.hide-ui #showUi { display: block; }
       </form>
     </details>
   </section>
+
+  <section class="tabsec" id="tab-scenes" hidden>
+    <form id="sceneForm" class="stack">
+      <label class="cap-label" for="sceneName">Save what's on screen now</label>
+      <div class="row"><input type="text" id="sceneName" placeholder="Scene name, e.g. Tuesday class" maxlength="60" required><button class="btn primary" type="submit">Save scene</button></div>
+    </form>
+    <p class="note" id="sceneStatus">Loading your saved scenes…</p>
+    <h4>Your scenes</h4>
+    <ul class="scene-list" id="sceneList"></ul>
+    <h4>Starter scenes</h4>
+    <ul class="scene-list" id="starterList"></ul>
+    <p class="note">A scene keeps the charms and their motions, the space, sky, palette, plot, camera angle and spotlight. Mirror and glow stay as you set them for your projector.</p>
+  </section>
 </aside>
 
 <footer id="dock" class="glass">
@@ -279,6 +315,7 @@ body.hide-ui #showUi { display: block; }
   <button class="tog" data-tog="lift" aria-pressed="false" type="button">Lift</button>
   <button class="tog" data-tog="snap" aria-pressed="false" type="button">Snap</button>
   <span class="dock-sep"></span>
+  <button class="tog" data-tog="spotlight" aria-pressed="false" type="button">Spotlight</button>
   <button class="tog" data-tog="dreamy" aria-pressed="false" type="button">Dreamy orbit</button>
   <button class="tog" data-tog="mirror" aria-pressed="false" type="button">Mirror</button>
   <label class="glowctl" for="glow">Glow <input type="range" id="glow" min="0" max="2.5" step="0.05" value="1"></label>
@@ -323,23 +360,23 @@ const STORE_KEY = 'pixieplot.v1';
 
 /* ---------------- themes ---------------- */
 const THEMES = {
-  barbie:  { name: 'Barbie',  x: '#ff4fb3', y: '#7df9ff', z: '#d7a6ff', grid: '#ff7ccf', soft: '#ffd3ee', accent: '#ff6ec7' },
-  mermaid: { name: 'Mermaid', x: '#3ff5d2', y: '#ffb08a', z: '#b48cff', grid: '#4fd8e8', soft: '#d6fff6', accent: '#3ff5d2' },
-  lilac:   { name: 'Lilac',   x: '#d9a6ff', y: '#ff9bd6', z: '#9fd4ff', grid: '#b78cff', soft: '#f1e2ff', accent: '#c99bff' },
-  rainbow: { name: 'Rainbow', x: '#ff5f7e', y: '#7dffa0', z: '#72b8ff', grid: '#ffd966', soft: '#fff4c2', accent: '#ffd966' },
+  clay:  { name: 'Clay',  x: '#d4977a', y: '#a3b596', z: '#dcc7a6', grid: '#8c7c69', soft: '#efe4d4', accent: '#d9b48c' },
+  moss:  { name: 'Moss',  x: '#aebb8c', y: '#cfa77c', z: '#93aba4', grid: '#6f7a62', soft: '#e7e3d3', accent: '#b9c48f' },
+  dune:  { name: 'Dune',  x: '#e2c299', y: '#b48b6a', z: '#a39787', grid: '#7f7366', soft: '#f3e9dc', accent: '#e2c299' },
+  petal: { name: 'Petal', x: '#d8a59c', y: '#a9bccb', z: '#c4b4cf', grid: '#8d7f86', soft: '#f1e4e0', accent: '#d8a59c' },
 };
 const T = () => THEMES[state.theme];
 
 /* ---------------- state ---------------- */
 const state = {
-  system: 'cartesian', bg: 'stardust', theme: 'barbie',
-  guides: true, labels: true, measure: false, lift: false, snap: false, dreamy: false, mirror: false, glow: 1,
+  system: 'cartesian', bg: 'stardust', theme: 'clay',
+  guides: true, labels: true, measure: false, lift: false, snap: false, dreamy: false, mirror: false, glow: 1, spotlight: false,
   mode: 'world', tab: 'inspect', selected: null,
 };
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { saved = null; }
 if (saved?.settings) for (const k of ['system', 'bg', 'theme', 'guides', 'labels', 'snap', 'dreamy', 'mirror', 'glow']) if (k in saved.settings) state[k] = saved.settings[k];
-if (!THEMES[state.theme]) state.theme = 'barbie';
+if (!THEMES[state.theme]) state.theme = 'clay';
 
 /* ---------------- renderer ---------------- */
 const stage = $('#stage');
@@ -360,12 +397,12 @@ const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerH
 camera.position.set(10, 7.5, 12);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
-scene.add(new THREE.HemisphereLight(0xffc6ee, 0x2a1050, 0.6));
+scene.add(new THREE.HemisphereLight(0xfff0dc, 0x2a2218, 0.6));
 const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(6, 12, 8); scene.add(sun);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.9, 0.55, 0.16);
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.55, 0.5, 0.22);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -467,13 +504,13 @@ function emojiTexture(e) {
 /* ---------------- point-sprite shader (stars, glitter, bubbles, sparkles) ---------------- */
 const PV = `
 attribute float aSize; attribute float aPhase; attribute float aAlpha; attribute vec3 aColor;
-uniform float uTime; uniform float uTwinkle; uniform float uPixel;
+uniform float uTime; uniform float uTwinkle; uniform float uPixel; uniform float uDim;
 varying vec3 vColor; varying float vAlpha;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   float tw = 1.0 - uTwinkle * 0.5 * (1.0 + sin(uTime * (1.2 + fract(aPhase * 7.13) * 3.0) + aPhase * 6.283));
-  vAlpha = tw * aAlpha; vColor = aColor;
+  vAlpha = tw * aAlpha * uDim; vColor = aColor;
   gl_PointSize = aSize * uPixel * (300.0 / max(0.1, -mv.z));
 }`;
 const PF = `
@@ -492,16 +529,18 @@ void main() {
   if (a * vAlpha < 0.01) discard;
   gl_FragColor = vec4(vColor * a * vAlpha, 1.0);
 }`;
-function pointsMaterial(shape, twinkle) {
+// shared brightness for every background shader; spotlight mode turns it down
+const dimU = { value: 1 };
+function pointsMaterial(shape, twinkle, dim = dimU) {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uTwinkle: { value: twinkle }, uPixel: { value: renderer.getPixelRatio() } },
+    uniforms: { uTime: { value: 0 }, uTwinkle: { value: twinkle }, uPixel: { value: renderer.getPixelRatio() }, uDim: dim },
     vertexShader: PV, fragmentShader: PF, defines: { SHAPE: shape },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   timeUniforms.add(m.uniforms.uTime);
   return m;
 }
-function pointCloud(n, place, palette, sMin, sMax, shape, twinkle) {
+function pointCloud(n, place, palette, sMin, sMax, shape, twinkle, dim = dimU) {
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), alpha = new Float32Array(n), phase = new Float32Array(n);
   const cols = palette.map(c => new THREE.Color(c)); const tmp = new THREE.Vector3(); const white = new THREE.Color(1, 1, 1);
   for (let i = 0; i < n; i++) {
@@ -515,7 +554,7 @@ function pointCloud(n, place, palette, sMin, sMax, shape, twinkle) {
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
   geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
   geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
-  const pts = new THREE.Points(geo, pointsMaterial(shape, twinkle));
+  const pts = new THREE.Points(geo, pointsMaterial(shape, twinkle, dim));
   pts.frustumCulled = false;
   return pts;
 }
@@ -529,7 +568,7 @@ function onShell(rMin, rMax, yMin = -1) {
 
 /* ---------------- particles (sparkle trails + bursts) ---------------- */
 const P_MAX = 2600;
-const particles = pointCloud(P_MAX, v => v.set(0, -999, 0), ['#ffffff'], 0, 0, 1, 0.35);
+const particles = pointCloud(P_MAX, v => v.set(0, -999, 0), ['#ffffff'], 0, 0, 1, 0.35, { value: 1 });
 const pAttr = particles.geometry.attributes;
 for (const k of ['position', 'aColor', 'aSize', 'aAlpha']) pAttr[k].setUsage(THREE.DynamicDrawUsage);
 pAttr.aAlpha.array.fill(0);
@@ -676,7 +715,7 @@ function buildSystem() {
 /* ---------------- backgrounds ---------------- */
 const NEB_V = `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const NEB_F = `
-uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; varying vec3 vDir;
+uniform float uTime; uniform float uDim; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; varying vec3 vDir;
 float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
@@ -688,11 +727,11 @@ void main(){
   float n2 = fbm(d * 3.7 + vec3(-t * 1.3, t, 0.0) + n1);
   float m = smoothstep(0.45, 0.85, n2), m2 = smoothstep(0.55, 0.95, n1);
   vec3 col = uA * m * 0.55 + uB * m2 * 0.45 + uC * pow(m * m2, 1.5) * 0.9;
-  gl_FragColor = vec4(col * 0.55, 1.0);
+  gl_FragColor = vec4(col * 0.55 * uDim, 1.0);
 }`;
 const GRID_V = `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const GRID_F = `
-uniform float uTime; uniform vec3 uCol; uniform vec3 uCol2; varying vec3 vW;
+uniform float uTime; uniform float uDim; uniform vec3 uCol; uniform vec3 uCol2; varying vec3 vW;
 void main(){
   vec2 g = vW.xz / 2.0; g.y += uTime * 0.6;
   vec2 fw = fwidth(g); vec2 l = abs(fract(g - 0.5) - 0.5) / max(fw, vec2(1e-4));
@@ -700,17 +739,17 @@ void main(){
   float dist = length(vW.xz);
   float fade = exp(-dist * 0.012) * (0.25 + 0.75 * smoothstep(5.0, 14.0, dist));
   vec3 col = mix(uCol, uCol2, smoothstep(0.0, 140.0, dist));
-  gl_FragColor = vec4(col * line * fade, 1.0);
+  gl_FragColor = vec4(col * line * fade * uDim, 1.0);
 }`;
 const SUN_V = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const SUN_F = `
-uniform float uTime; uniform vec3 uTop; uniform vec3 uBot; varying vec2 vUv;
+uniform float uTime; uniform float uDim; uniform vec3 uTop; uniform vec3 uBot; varying vec2 vUv;
 void main(){
   vec2 p = vUv - 0.5; float d = length(p); if (d > 0.5) discard;
   float y = vUv.y;
   if (y < 0.48) { float band = fract(y * 14.0 + uTime * 0.15); if (band < (0.48 - y) * 1.9) discard; }
   vec3 col = mix(uBot, uTop, smoothstep(0.0, 1.0, y));
-  gl_FragColor = vec4(col * smoothstep(0.5, 0.47, d) * 0.85, 1.0);
+  gl_FragColor = vec4(col * smoothstep(0.5, 0.47, d) * 0.85 * uDim, 1.0);
 }`;
 function stardust(t, n = 3200, dim = 1) {
   const g = new THREE.Group();
@@ -723,7 +762,7 @@ const BACKGROUNDS = {
   stardust: { build(t) { const g = stardust(t); return { group: g, update(time) { g.rotation.y = time * 0.004; } }; } },
   nebula: { build(t) {
     const g = new THREE.Group();
-    const mat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uA: { value: new THREE.Color(t.x) }, uB: { value: new THREE.Color(t.z) }, uC: { value: new THREE.Color(t.y) } }, vertexShader: NEB_V, fragmentShader: NEB_F, side: THREE.BackSide, depthWrite: false });
+    const mat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uDim: dimU, uA: { value: new THREE.Color(t.x) }, uB: { value: new THREE.Color(t.z) }, uC: { value: new THREE.Color(t.y) } }, vertexShader: NEB_V, fragmentShader: NEB_F, side: THREE.BackSide, depthWrite: false });
     timeUniforms.add(mat.uniforms.uTime);
     const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 32), mat); sky.renderOrder = -10; g.add(sky);
     g.add(stardust(t, 2200, 0.9));
@@ -749,10 +788,10 @@ const BACKGROUNDS = {
   } },
   synthwave: { build(t) {
     const g = new THREE.Group();
-    const fm = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uCol: { value: new THREE.Color(t.x) }, uCol2: { value: new THREE.Color(t.z) } }, vertexShader: GRID_V, fragmentShader: GRID_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const fm = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uDim: dimU, uCol: { value: new THREE.Color(t.x) }, uCol2: { value: new THREE.Color(t.z) } }, vertexShader: GRID_V, fragmentShader: GRID_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     timeUniforms.add(fm.uniforms.uTime);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), fm); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.04; g.add(floor);
-    const sm = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uTop: { value: new THREE.Color('#ffe27a') }, uBot: { value: new THREE.Color(t.x) } }, vertexShader: SUN_V, fragmentShader: SUN_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const sm = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uDim: dimU, uTop: { value: new THREE.Color('#e8c98e') }, uBot: { value: new THREE.Color(t.x) } }, vertexShader: SUN_V, fragmentShader: SUN_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     timeUniforms.add(sm.uniforms.uTime);
     const sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), sm); g.add(sunMesh);
     g.add(pointCloud(1500, onShell(150, 260, 0.08), ['#ffffff', t.soft, t.z], 1.5, 4, 0, 0.6));
@@ -844,20 +883,20 @@ function wingPair(parent, mats, upper, lower, pivotY) {
 }
 
 const CHARMS = {
-  fairy: { name: 'Fairy', icon: '🧚', color: '#ff8fd8', motion: 'sphere', trail: true, build(c) {
+  fairy: { name: 'Fairy', icon: '🧚', color: '#e6c7a4', motion: 'sphere', trail: true, build(c) {
     const g = new THREE.Group();
-    const skin = std('#ffe6f3', { ei: 0.9 }); const dress = phys(c, { ei: 0.55, irid: 0.6 }); const hair = std('#c9a6ff', { ei: 0.7 });
+    const skin = std('#f6ead9', { ei: 0.7 }); const dress = phys(c, { ei: 0.55, irid: 0.6 }); const hair = std('#a98a68', { ei: 0.5 });
     const body = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 24), dress); body.position.y = -0.08;
     const torso = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), skin); torso.position.y = 0.14;
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 16), skin); head.position.y = 0.29;
     const bun = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 12), hair); bun.position.set(0, 0.38, -0.04);
     g.add(body, torso, head, bun);
-    const wingMat = new THREE.MeshBasicMaterial({ color: '#cbb8ff', transparent: true, opacity: 0.55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
-    const wingMat2 = new THREE.MeshBasicMaterial({ color: '#9ff3ff', transparent: true, opacity: 0.45, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const wingMat = new THREE.MeshBasicMaterial({ color: '#e9dcc6', transparent: true, opacity: 0.5, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const wingMat2 = new THREE.MeshBasicMaterial({ color: '#bcd3c4', transparent: true, opacity: 0.4, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
     const pivots = wingPair(g, [wingMat, wingMat2], [0.22, 0.12, 0.25, 0.12, 0.5], [0.15, -0.07, 0.16, 0.08, -0.5], 0.16);
     const glowM = new THREE.SpriteMaterial({ map: glowTex, color: c, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
     const glow = new THREE.Sprite(glowM); glow.scale.setScalar(0.95); glow.position.y = 0.1; g.add(glow);
-    const wandStar = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#fff6b0', blending: THREE.AdditiveBlending, depthWrite: false }));
+    const wandStar = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#f3e2b0', blending: THREE.AdditiveBlending, depthWrite: false }));
     wandStar.scale.setScalar(0.22); wandStar.position.set(0.24, 0.24, 0.05); g.add(wandStar);
     g.scale.setScalar(1.7);
     const seed = Math.random() * 10;
@@ -867,19 +906,19 @@ const CHARMS = {
       wandStar.material.opacity = 0.6 + 0.4 * Math.sin((t + seed) * 7);
     } };
   } },
-  butterfly: { name: 'Butterfly', icon: '🦋', color: '#7df9ff', motion: 'lissajous', build(c) {
+  butterfly: { name: 'Butterfly', icon: '🦋', color: '#9fbfb0', motion: 'lissajous', build(c) {
     const g = new THREE.Group();
-    const m1 = std(c, { ei: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }); const m2 = std('#d7a6ff', { ei: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+    const m1 = std(c, { ei: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }); const m2 = std('#d9b99b', { ei: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
     const pivots = wingPair(g, [m1, m2], [0.3, 0.18, 0.32, 0.21, 0.45], [0.21, -0.15, 0.2, 0.15, -0.6], 0);
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.42, 6, 12), std('#3a1840', { ei: 0.2 })); g.add(body);
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.42, 6, 12), std('#3a3128', { ei: 0.2 })); g.add(body);
     for (const s of [1, -1]) { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.22), std('#ffffff', { ei: 0.6 })); a.position.set(0.05 * s, 0.32, 0); a.rotation.z = -0.4 * s; g.add(a); }
     g.scale.setScalar(1.4);
     const seed = Math.random() * 10;
     return { obj: g, tint: [m1], update(t) { const f = 0.2 + 0.75 * (0.5 + 0.5 * Math.sin((t + seed) * 9)); pivots[0].rotation.y = -f; pivots[1].rotation.y = f; } };
   } },
-  heart: { name: 'Heart', icon: '💖', color: '#ff4fa3', build: c => one(fit(new THREE.ExtrudeGeometry(heartShape(), EXTRUDE), 1.15), phys(c, { irid: 0.4, ei: 0.35 })) },
-  star: { name: 'Star', icon: '⭐', color: '#ffe066', build: c => one(fit(new THREE.ExtrudeGeometry(starShape(), EXTRUDE), 1.15), phys(c, { irid: 0.3, ei: 0.45, metal: 0.3 })) },
-  bow: { name: 'Bow', icon: '🎀', color: '#ff7ccf', build(c) {
+  heart: { name: 'Heart', icon: '💖', color: '#c97d6c', build: c => one(fit(new THREE.ExtrudeGeometry(heartShape(), EXTRUDE), 1.15), phys(c, { irid: 0.4, ei: 0.35 })) },
+  star: { name: 'Star', icon: '⭐', color: '#e3c27a', build: c => one(fit(new THREE.ExtrudeGeometry(starShape(), EXTRUDE), 1.15), phys(c, { irid: 0.3, ei: 0.45, metal: 0.3 })) },
+  bow: { name: 'Bow', icon: '🎀', color: '#d6a294', build(c) {
     const g = new THREE.Group(); const m = phys(c, { irid: 0.2, sheen: 1, rough: 0.4, ei: 0.35 });
     for (const s of [-1, 1]) {
       const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 16), m); lobe.scale.set(1.3, 0.85, 0.45); lobe.position.x = s * 0.36; lobe.rotation.z = -s * 0.25; g.add(lobe);
@@ -888,25 +927,25 @@ const CHARMS = {
     const knot = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), m); knot.scale.set(1, 1.1, 0.8); g.add(knot);
     return { obj: g, tint: [m] };
   } },
-  crystal: { name: 'Crystal', icon: '🔮', color: '#b48cff', build: c => { const geo = new THREE.OctahedronGeometry(0.5, 0); geo.scale(1, 1.6, 1); return one(geo, phys(c, { flat: true, irid: 1, ei: 0.3, metal: 0.2 })); } },
-  gem: { name: 'Gem', icon: '💎', color: '#7df9ff', build: c => one(new THREE.LatheGeometry([new THREE.Vector2(0.001, -0.55), new THREE.Vector2(0.6, 0.05), new THREE.Vector2(0.44, 0.27), new THREE.Vector2(0.001, 0.27)], 8), phys(c, { flat: true, irid: 1, ei: 0.3 })) },
-  bubble: { name: 'Bubble', icon: '🫧', color: '#dff6ff', build: c => one(new THREE.SphereGeometry(0.55, 48, 32), phys(c, { irid: 1, rough: 0.02, ei: 0.06, transparent: true, opacity: 0.55, coat: 1 })) },
-  moon: { name: 'Moon', icon: '🌙', color: '#fff1a8', build: c => one(fit(new THREE.ExtrudeGeometry(crescentShape(), { ...EXTRUDE, depth: 0.2 }), 1.15), std(c, { ei: 0.7, rough: 0.5 })) },
-  planet: { name: 'Planet', icon: '🪐', color: '#c9a6ff', build(c) {
+  crystal: { name: 'Crystal', icon: '🔮', color: '#ab9fc0', build: c => { const geo = new THREE.OctahedronGeometry(0.5, 0); geo.scale(1, 1.6, 1); return one(geo, phys(c, { flat: true, irid: 1, ei: 0.3, metal: 0.2 })); } },
+  gem: { name: 'Gem', icon: '💎', color: '#8fb5ae', build: c => one(new THREE.LatheGeometry([new THREE.Vector2(0.001, -0.55), new THREE.Vector2(0.6, 0.05), new THREE.Vector2(0.44, 0.27), new THREE.Vector2(0.001, 0.27)], 8), phys(c, { flat: true, irid: 1, ei: 0.3 })) },
+  bubble: { name: 'Bubble', icon: '🫧', color: '#e8ece4', build: c => one(new THREE.SphereGeometry(0.55, 48, 32), phys(c, { irid: 1, rough: 0.02, ei: 0.06, transparent: true, opacity: 0.55, coat: 1 })) },
+  moon: { name: 'Moon', icon: '🌙', color: '#efe0b4', build: c => one(fit(new THREE.ExtrudeGeometry(crescentShape(), { ...EXTRUDE, depth: 0.2 }), 1.15), std(c, { ei: 0.7, rough: 0.5 })) },
+  planet: { name: 'Planet', icon: '🪐', color: '#b9a58c', build(c) {
     const g = new THREE.Group(); const m = phys(c, { ei: 0.3, irid: 0.5 });
     g.add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 40, 24), m));
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.88, 72), std('#ffd3ee', { ei: 0.7, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.88, 72), std('#e8d8c0', { ei: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
     ring.rotation.x = -Math.PI / 2 + 0.45; g.add(ring);
     return { obj: g, tint: [m] };
   } },
-  flower: { name: 'Flower', icon: '🌸', color: '#ff9bd6', build(c) {
+  flower: { name: 'Flower', icon: '🌸', color: '#d9a690', build(c) {
     const g = new THREE.Group(); const m = phys(c, { ei: 0.4, irid: 0.4, side: THREE.DoubleSide });
     for (let i = 0; i < 6; i++) { const a = i * TAU / 6; const p = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 16), m); p.scale.set(1, 0.32, 0.55); p.position.set(Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3); p.rotation.y = -a; g.add(p); }
-    const center = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), std('#ffe066', { ei: 0.8 })); center.scale.y = 0.6; g.add(center);
+    const center = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), std('#e3c27a', { ei: 0.6 })); center.scale.y = 0.6; g.add(center);
     g.rotation.x = Math.PI / 2 - 0.35;
     const w = new THREE.Group(); w.add(g); return { obj: w, tint: [m] };
   } },
-  mushroom: { name: 'Mushroom', icon: '🍄', color: '#ff5f7e', build(c) {
+  mushroom: { name: 'Mushroom', icon: '🍄', color: '#b8644c', build(c) {
     const g = new THREE.Group(); const m = std(c, { ei: 0.45 }); const cream = std('#fff1e0', { ei: 0.35 });
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.55, 40, 20, 0, TAU, 0, Math.PI / 2), m); cap.scale.y = 0.75; cap.position.y = 0.12; g.add(cap);
     const under = new THREE.Mesh(new THREE.CircleGeometry(0.55, 40), cream); under.rotation.x = Math.PI / 2; under.position.y = 0.12; g.add(under);
@@ -915,42 +954,42 @@ const CHARMS = {
     for (let i = 0; i < 10; i++) { let d; do { d = V(rand(-1, 1), rand(0.25, 1), rand(-1, 1)).normalize(); } while (d.y < 0.3); const s = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), dotM); s.position.copy(d).multiplyScalar(0.55); cap.add(s); }
     return { obj: g, tint: [m] };
   } },
-  donut: { name: 'Donut', icon: '🍩', color: '#ff8fd8', build(c) {
+  donut: { name: 'Donut', icon: '🍩', color: '#dba590', build(c) {
     const g = new THREE.Group();
     const dough = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.2, 24, 48), std('#e8b07a', { ei: 0.2, rough: 0.7 }));
     const fm = phys(c, { ei: 0.4, irid: 0.3 }); const frost = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.205, 24, 48, TAU), fm); frost.scale.z = 0.7; frost.position.z = 0.05;
     g.add(dough, frost);
-    const cols = ['#7df9ff', '#ffe066', '#ffffff', '#b48cff'];
+    const cols = ['#a9c3b5', '#e3c27a', '#f3ece0', '#c9a58b'];
     for (let i = 0; i < 36; i++) { const a = rand(0, TAU), b = rand(-0.9, 0.9); const sp = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.05, 2, 6), std(pick(cols), { ei: 0.8 })); sp.position.set(Math.cos(a) * (0.42 + Math.cos(b) * 0.2), Math.sin(a) * (0.42 + Math.cos(b) * 0.2), 0.05 + Math.abs(Math.sin(b)) * 0.15 + 0.08); sp.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); g.add(sp); }
     g.rotation.x = -1.0;
     const w = new THREE.Group(); w.add(g); return { obj: w, tint: [fm] };
   } },
-  icecream: { name: 'Ice cream', icon: '🍦', color: '#ff9bd6', build(c) {
+  icecream: { name: 'Ice cream', icon: '🍦', color: '#e2b7a3', build(c) {
     const g = new THREE.Group();
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 24), std('#e8b07a', { ei: 0.2, flat: true })); cone.rotation.x = Math.PI; cone.position.y = -0.3; g.add(cone);
-    const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.27, 32, 16), std('#9dffd9', { ei: 0.4 })); s1.position.y = 0.08; g.add(s1);
+    const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.27, 32, 16), std('#b9d6c3', { ei: 0.35 })); s1.position.y = 0.08; g.add(s1);
     const m = std(c, { ei: 0.45 }); const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 32, 16), m); s2.position.y = 0.38; g.add(s2);
-    const ch = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), std('#ff3355', { ei: 0.6 })); ch.position.y = 0.66; g.add(ch);
+    const ch = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), std('#a8473a', { ei: 0.5 })); ch.position.y = 0.66; g.add(ch);
     return { obj: g, tint: [m] };
   } },
   rainbow: { name: 'Rainbow', icon: '🌈', color: '#ffffff', build() {
-    const g = new THREE.Group(); const cols = ['#ff8fab', '#ffc38a', '#fff08a', '#9dffb0', '#8ad8ff', '#c5a3ff'];
-    cols.forEach((col, i) => g.add(new THREE.Mesh(new THREE.TorusGeometry(0.85 - i * 0.12, 0.065, 10, 64, Math.PI), std(col, { ei: 0.9 }))));
+    const g = new THREE.Group(); const cols = ['#c97d6c', '#d89f6b', '#e3c27a', '#a7b88a', '#8fb5ae', '#ab9fc0'];
+    cols.forEach((col, i) => g.add(new THREE.Mesh(new THREE.TorusGeometry(0.85 - i * 0.12, 0.065, 10, 64, Math.PI), std(col, { ei: 0.6 }))));
     const cloud = std('#ffffff', { ei: 0.5 });
     for (const s of [-1, 1]) for (const [dx, dy, r] of [[0, 0, 0.16], [0.13, 0.03, 0.12], [-0.13, 0.02, 0.12]]) { const p = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), cloud); p.position.set(s * 0.78 + dx, dy, 0); g.add(p); }
     g.position.y = -0.4;
     const w = new THREE.Group(); w.add(g); return { obj: w, tint: [] };
   } },
-  knot: { name: 'Torus knot', icon: '➰', color: '#ff6ec7', build: c => one(fit(new THREE.TorusKnotGeometry(0.45, 0.14, 160, 18, 2, 3), 1.15), phys(c, { irid: 1, ei: 0.3, metal: 0.3 })) },
-  mobius: { name: 'Möbius strip', icon: '♾️', color: '#7df9ff', build: c => one(fit(new ParametricGeometry((u, v, t) => {
+  knot: { name: 'Torus knot', icon: '➰', color: '#c0876a', build: c => one(fit(new THREE.TorusKnotGeometry(0.45, 0.14, 160, 18, 2, 3), 1.15), phys(c, { irid: 1, ei: 0.3, metal: 0.3 })) },
+  mobius: { name: 'Möbius strip', icon: '♾️', color: '#9fb8a8', build: c => one(fit(new ParametricGeometry((u, v, t) => {
     const U = u * TAU, w = (v - 0.5) * 0.8, k = 1 + w * Math.cos(U / 2);
     t.set(k * Math.cos(U), w * Math.sin(U / 2), k * Math.sin(U));
   }, 140, 10), 1.3), phys(c, { irid: 1, ei: 0.3, side: THREE.DoubleSide })) },
-  shell: { name: 'Seashell', icon: '🐚', color: '#ffc3d9', build: c => one(fit(new ParametricGeometry((u, v, t) => {
+  shell: { name: 'Seashell', icon: '🐚', color: '#e3c8b5', build: c => one(fit(new ParametricGeometry((u, v, t) => {
     const U = u * 6 * Math.PI, W = v * TAU, e1 = Math.exp(U / (6 * Math.PI)), c2 = Math.cos(W / 2) ** 2;
     t.set(2 * (1 - e1) * Math.cos(U) * c2, 1 - Math.exp(U / (3 * Math.PI)) - Math.sin(W) + e1 * Math.sin(W), 2 * (-1 + e1) * Math.sin(U) * c2);
   }, 140, 28), 1.2), phys(c, { irid: 0.8, ei: 0.3, side: THREE.DoubleSide })) },
-  icosa: { name: 'Icosahedron', icon: '🔷', color: '#9fd4ff', build(c) {
+  icosa: { name: 'Icosahedron', icon: '🔷', color: '#a9bfc7', build(c) {
     const g = new THREE.Group(); const geo = new THREE.IcosahedronGeometry(0.55, 0);
     const m = phys(c, { flat: true, transparent: true, opacity: 0.45, ei: 0.25 }); g.add(new THREE.Mesh(geo, m));
     const lm = new THREE.LineBasicMaterial({ color: c }); g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), lm));
@@ -1037,7 +1076,7 @@ function updateCharms(t, dt) {
     if (ud.dragging) c.position.copy(ud.base); else motionPos(ud, t - ud.t0, c.position);
     if (ud.spin) ud.inner.rotation.y += dt * 0.8;
     ud.update?.(t, dt, c);
-    if (ud.trail) { ud.acc += dt * 38; while (ud.acc > 1) { ud.acc--; emit(c.position, ud.kind === 'fairy' || ud.kind === 'butterfly' ? pick(sparklePalette()) : ud.color, 1, { speed: 0.25, life: 1.7, size: 0.45 }); } }
+    if (ud.trail && !(spot.f < 0.6 && c !== state.selected)) { ud.acc += dt * 38; while (ud.acc > 1) { ud.acc--; emit(c.position, ud.kind === 'fairy' || ud.kind === 'butterfly' ? pick(sparklePalette()) : ud.color, 1, { speed: 0.25, life: 1.7, size: 0.45 }); } }
   }
 }
 
@@ -1231,6 +1270,7 @@ const PLOTS = {
 function runPlot(key) {
   const p = PLOTS[key];
   if (p.type === 'surface') plotSurface(p.fn, p); else plotCurve(curvePoints(key), p);
+  plot.key = key;
   $$('#surfChips .chip, #curveChips .chip').forEach(c => c.classList.toggle('on', c.dataset.plot === key));
   updateCaption();
 }
@@ -1512,18 +1552,237 @@ function updateInspectorNumbers() {
 
 /* ---------------- persistence ---------------- */
 let saveTimer = null;
+const r3 = n => +n.toFixed(3);
+function charmSpecs(maxImg) {
+  return charms.map(c => { const u = c.userData; return { kind: u.kind, emoji: u.emoji ?? null, img: u.img ?? null, base: u.base.toArray().map(r3), scale: u.scale, color: u.color, motion: u.motion, spin: u.spin, trail: u.trail }; })
+    .filter(s => s.kind !== 'image' || (s.img && s.img.length < maxImg));
+}
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const data = {
       settings: Object.fromEntries(['system', 'bg', 'theme', 'guides', 'labels', 'snap', 'dreamy', 'mirror', 'glow'].map(k => [k, state[k]])),
       customItems: ITEMS.filter(i => i.custom).map(({ name, emoji, size, note }) => ({ name, emoji, size, note })),
-      charms: charms.map(c => { const u = c.userData; return { kind: u.kind, emoji: u.emoji, img: u.img, base: u.base.toArray().map(n => +n.toFixed(3)), scale: u.scale, color: u.color, motion: u.motion, spin: u.spin, trail: u.trail }; })
-        .filter(s => s.kind !== 'image' || (s.img && s.img.length < 400000)),
+      charms: charmSpecs(400000),
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* storage unavailable */ }
   }, 400);
 }
+
+/* ---------------- spotlight ---------------- */
+const spot = { f: 1, wasActive: false, last: V(), lastScale: 1 };
+const beam = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 48, 1, true), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ map: glowTex, color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+pool.rotation.x = -Math.PI / 2; beam.visible = pool.visible = false; scene.add(beam, pool);
+// fade every ordinary material under root to f of its own opacity; f = 1 puts it back exactly
+function dimObject(root, f) {
+  const restore = f >= 0.999;
+  root.traverse(o => {
+    const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of ms) {
+      if (m.isShaderMaterial) continue;
+      const u = m.userData;
+      if (u.op === undefined) { if (restore) continue; u.op = m.opacity; u.tr = m.transparent; }
+      m.opacity = restore ? u.op : u.op * f;
+      const tr = restore ? u.tr : true;
+      if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+      if (restore) { delete u.op; delete u.tr; }
+    }
+  });
+}
+function updateSpotlight(dt) {
+  const sel = state.mode === 'world' ? state.selected : null;
+  const target = state.spotlight && sel ? 0.1 : 1;
+  spot.f += clamp(target - spot.f, -dt * 2.2, dt * 2.2);
+  const active = spot.f < 0.999;
+  if (active || spot.wasActive) {
+    for (const c of charms) dimObject(c, c === sel ? 1 : spot.f);
+    dimObject(coordGroup, Math.max(spot.f, 0.2)); dimObject(plotGroup, spot.f); dimObject(measureGroup, spot.f);
+  }
+  spot.wasActive = active;
+  const k = clamp((1 - spot.f) / 0.9, 0, 1);
+  dimU.value = lerp(1, 0.18, k);
+  document.body.classList.toggle('spot', k > 0.5);
+  if (sel) { spot.last.copy(sel.position); spot.lastScale = sel.userData.scale; }
+  beam.visible = pool.visible = k > 0.01 && state.mode === 'world';
+  if (beam.visible) {
+    const P = spot.last, H = Math.max(3, P.y + 6), R = spot.lastScale * H / Math.max(1, H - P.y);
+    beam.scale.set(R, H, R); beam.position.set(P.x, H / 2, P.z);
+    pool.scale.setScalar(R * 1.7); pool.position.set(P.x, 0.03, P.z);
+    beam.material.color.set(T().accent); pool.material.color.set(T().accent);
+    beam.material.opacity = 0.09 * k; pool.material.opacity = 0.55 * k;
+  }
+}
+
+/* ---------------- saved scenes ---------------- */
+const SCENES_KEY = 'pixieplot.scenes.v1';
+const SCENE_SETTINGS = ['system', 'bg', 'theme', 'guides', 'labels', 'dreamy'];
+const scenesStore = { backend: 'pending', db: null, canSave: true, list: [] };
+let camTween = null;
+function flyTo(pos, target) { camTween = { t: 0, p0: camera.position.clone(), q0: controls.target.clone(), p1: V(...pos), q1: V(...target) }; }
+function captureScene(name) {
+  const cam = state.mode === 'world' || !worldCam ? { pos: camera.position, target: controls.target } : worldCam;
+  return {
+    name, savedAt: Date.now(),
+    settings: Object.fromEntries(SCENE_SETTINGS.map(k => [k, state[k]])),
+    charms: charmSpecs(120000),
+    plot: plot ? (plot.info.custom ? { custom: plot.info.custom } : { key: plot.key }) : null,
+    camera: { pos: cam.pos.toArray().map(r3), target: cam.target.toArray().map(r3) },
+    spotlight: state.spotlight,
+    selected: charms.indexOf(state.selected),
+  };
+}
+function loadScene(sc) {
+  if (state.tab === 'scale') $('.tabs button[data-tab=scenes]').click();
+  while (measures.length) removeMeasure(0);
+  for (const c of [...charms]) { charmGroup.remove(c); disposeGroup(c); }
+  charms.length = 0; select(null);
+  clearPlot();
+  const s = sc.settings || {};
+  for (const k of SCENE_SETTINGS) if (k in s) state[k] = s[k];
+  if (!THEMES[state.theme]) state.theme = 'clay';
+  if (!SYSTEMS[state.system]) state.system = 'cartesian';
+  applyTheme();
+  for (const k of ['guides', 'labels', 'dreamy']) setTog(k, state[k]);
+  for (const spec of sc.charms || []) spawn(spec, { noSave: true });
+  if (sc.plot?.key && PLOTS[sc.plot.key]) runPlot(sc.plot.key);
+  else if (sc.plot?.custom) { $('#customFn').value = sc.plot.custom; plotCustom(sc.plot.custom); }
+  if (sc.camera?.pos && sc.camera?.target) flyTo(sc.camera.pos, sc.camera.target);
+  select(charms[sc.selected] || null);
+  state.spotlight = !!sc.spotlight; $('[data-tog=spotlight]').setAttribute('aria-pressed', String(state.spotlight));
+  save();
+  toast(`Loaded “${sc.name}”.`);
+}
+const ring = (n, r, y, f) => Array.from({ length: n }, (_, i) => { const a = i * TAU / n; return f([r * Math.cos(a), y, r * Math.sin(a)], i); });
+const STARTERS = [
+  { name: 'Fairy ring', blurb: 'Spherical · nebula', settings: { system: 'spherical', bg: 'nebula', theme: 'petal', guides: true, labels: true, dreamy: true },
+    camera: { pos: [9, 6, 11], target: [0, 1.5, 0] }, selected: 0,
+    charms: [
+      ...ring(5, 4, 2.2, (b, i) => ({ kind: 'fairy', base: b, motion: 'sphere', trail: true, color: ['#e6c7a4', '#9fbfb0', '#e3c27a', '#c4b4cf', '#d8a59c'][i] })),
+      ...ring(7, 2.6, 0.55, b => ({ kind: 'mushroom', base: b, motion: 'still', spin: false })),
+      { kind: 'crystal', base: [0, 1.6, 0], motion: 'float' },
+    ] },
+  { name: 'Synthwave ripple', blurb: 'Cartesian · ripple surface', settings: { system: 'cartesian', bg: 'synthwave', theme: 'clay', guides: true, labels: true, dreamy: true },
+    camera: { pos: [10, 6.5, 11], target: [0, 1.8, 0] }, plot: { key: 'ripple' }, selected: 0,
+    charms: [
+      { kind: 'heart', base: [0, 5, 0], motion: 'float' },
+      ...ring(4, 5.5, 3.2, b => ({ kind: 'star', base: b, motion: 'orbit' })),
+      { kind: 'sticker', emoji: '🪩', base: [-4, 5.5, -3], motion: 'float', spin: false },
+    ] },
+  { name: 'Butterfly garden', blurb: 'Cylindrical · butterfly curve', settings: { system: 'cylindrical', bg: 'glitter', theme: 'moss', guides: true, labels: true, dreamy: false },
+    camera: { pos: [0.5, 5, 14], target: [0, 2.6, 0] }, plot: { key: 'butterfly' }, selected: 0,
+    charms: [
+      ...ring(3, 3.5, 2.5, b => ({ kind: 'butterfly', base: b, motion: 'lissajous', trail: true })),
+      ...ring(6, 5, 0.4, (b, i) => ({ kind: 'flower', base: b, motion: 'still', color: ['#d9a690', '#e3c27a', '#c4b4cf'][i % 3] })),
+    ] },
+  { name: 'Lorenz night', blurb: 'Frame · strange attractor', settings: { system: 'frame', bg: 'constellations', theme: 'dune', guides: true, labels: true, dreamy: false },
+    camera: { pos: [11, 7, 12], target: [0, 3, 0] }, plot: { key: 'lorenz' }, selected: 0,
+    charms: [
+      { kind: 'planet', base: [3.5, 5.5, -3], motion: 'float' },
+      { kind: 'moon', base: [-3.8, 6, 2], motion: 'float' },
+      { kind: 'fairy', base: [2, 3, 3], motion: 'helix', trail: true },
+    ] },
+];
+function readLocalScenes() { try { const v = JSON.parse(localStorage.getItem(SCENES_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function writeLocalScenes(list) { try { localStorage.setItem(SCENES_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
+function setSceneStatus(t) { $('#sceneStatus').textContent = t; $('#sceneStatus').hidden = !t; }
+function sceneRow(sc, actions) {
+  const li = document.createElement('li');
+  const text = document.createElement('div'); text.className = 'sc-text';
+  const n = document.createElement('div'); n.className = 'sc-name'; n.textContent = sc.name || 'Untitled scene';
+  const m = document.createElement('div'); m.className = 'sc-meta';
+  const count = (sc.charms || []).length;
+  m.textContent = sc.blurb || `${sc.savedAt ? new Date(sc.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' : ''}${count} charm${count === 1 ? '' : 's'} · ${sc.settings?.system || 'cartesian'}`;
+  text.append(n, m);
+  const acts = document.createElement('div'); acts.className = 'sc-acts';
+  for (const [label, fn, cls] of actions) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || ''); b.textContent = label;
+    b.onclick = () => fn(b); acts.append(b);
+  }
+  li.append(text, acts);
+  return li;
+}
+function confirmThen(btn, label, fn) {
+  if (btn.dataset.armed) { fn(); return; }
+  btn.dataset.armed = '1'; const old = btn.textContent; btn.textContent = label;
+  setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = old; } }, 3000);
+}
+function renderScenes() {
+  const ul = $('#sceneList'); ul.innerHTML = '';
+  if (scenesStore.backend === 'pending') {
+    const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Loading your saved scenes…'; ul.append(li);
+  } else if (!scenesStore.list.length) {
+    const li = document.createElement('li'); li.className = 'empty';
+    li.textContent = scenesStore.canSave ? 'No saved scenes yet. Arrange something you love, name it above, and save it.' : 'No saved scenes yet.';
+    ul.append(li);
+  }
+  for (const sc of scenesStore.list) {
+    const acts = [['Load', () => loadScene(sc), 'primary']];
+    if (scenesStore.canSave) {
+      acts.push(['Update', b => confirmThen(b, 'Replace?', () => writeScene({ ...captureScene(sc.name) }, sc.id))]);
+      acts.push(['Delete', b => confirmThen(b, 'Sure?', () => deleteScene(sc.id)), 'danger']);
+    }
+    ul.append(sceneRow(sc, acts));
+  }
+  const st = $('#starterList'); st.innerHTML = '';
+  for (const sc of STARTERS) st.append(sceneRow(sc, [['Load', () => loadScene(sc), 'primary']]));
+  $('#sceneForm').hidden = !scenesStore.canSave;
+}
+function sceneError(e) {
+  const code = e?.code;
+  if (code === 'quota_exceeded') return 'The scene shelf is full. Delete an old scene and try again.';
+  if (code === 'invalid_argument') return 'That scene is too big to save, usually because of large images. Remove an image and try again.';
+  if (code === 'revoked' || code === 'not_granted') return 'Saving is not available on this page any more.';
+  return 'The scene could not be saved. Try again in a moment.';
+}
+async function writeScene(data, id) {
+  if (scenesStore.backend === 'db') {
+    try {
+      const ref = id ? scenesStore.db.doc('scenes/' + id) : scenesStore.db.collection('scenes').doc();
+      await ref.set(data);
+      toast(id ? `Updated “${data.name}”.` : `Saved “${data.name}”.`);
+    } catch (e) { toast(sceneError(e), 4500); }
+    return;
+  }
+  const list = readLocalScenes();
+  if (id) { const i = list.findIndex(s => s.id === id); if (i >= 0) list[i] = { ...data, id }; }
+  else list.unshift({ ...data, id: 'l' + Date.now().toString(36) });
+  if (!writeLocalScenes(list)) { toast('This browser would not store the scene. It may be full or in private mode.', 4500); return; }
+  scenesStore.list = list; renderScenes();
+  toast(id ? `Updated “${data.name}”.` : `Saved “${data.name}” in this browser.`);
+}
+async function deleteScene(id) {
+  if (scenesStore.backend === 'db') { try { await scenesStore.db.doc('scenes/' + id).delete(); } catch (e) { toast('That scene could not be deleted. Try again in a moment.'); } return; }
+  const list = readLocalScenes().filter(s => s.id !== id); writeLocalScenes(list); scenesStore.list = list; renderScenes();
+}
+function useLocalScenes(note) {
+  scenesStore.backend = 'local'; scenesStore.canSave = true; scenesStore.list = readLocalScenes();
+  setSceneStatus(note); renderScenes();
+}
+async function initScenes() {
+  renderScenes();
+  let db = null, user = null;
+  try { if (window.claude?.use) [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) { db = null; }
+  if (!db) { useLocalScenes('Scenes are saved in this browser.'); return; }
+  scenesStore.db = db; scenesStore.backend = 'db';
+  try { scenesStore.canSave = user ? (await user.canEdit()) !== false : true; } catch (e) { scenesStore.canSave = true; }
+  setSceneStatus(scenesStore.canSave ? 'Scenes are saved with this page, so they follow you to any device.' : 'You can load these scenes. Only editors of this page can save new ones.');
+  let settled = false;
+  const timer = setTimeout(() => { if (!settled) setSceneStatus('Your saved scenes are taking a while to load. They will appear here when they arrive.'); }, 10000);
+  db.collection('scenes').orderBy('savedAt', 'desc').onSnapshot(snap => {
+    if (!snap.metadata.fromCache && !settled) {
+      settled = true; clearTimeout(timer);
+      setSceneStatus(scenesStore.canSave ? 'Scenes are saved with this page, so they follow you to any device.' : 'You can load these scenes. Only editors of this page can save new ones.');
+    }
+    scenesStore.list = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+    renderScenes();
+  }, () => { clearTimeout(timer); useLocalScenes('Saved scenes could not be reached, so new scenes are kept in this browser for now.'); });
+}
+$('#sceneForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('#sceneName').value.trim(); if (!name) return;
+  writeScene(captureScene(name)); $('#sceneName').value = '';
+};
 
 /* ---------------- UI wiring ---------------- */
 let toastTimer = null;
@@ -1552,9 +1811,10 @@ function setTog(key, v) {
   if (key === 'mirror') stage.classList.toggle('mirror', v);
   if (key === 'measure') { measurePick = null; if (v) toast('Measure: click one charm, then another.'); else cvs.style.cursor = ''; }
   if (key === 'lift' && v) toast('Lift is on: dragging moves charms up and down.');
+  if (key === 'spotlight' && v) toast(state.selected ? 'Spotlight on. Click another charm to move the light.' : 'Spotlight is on. Click a charm to light it up.');
 }
 $$('[data-tog]').forEach(b => b.onclick = () => { setTog(b.dataset.tog, !state[b.dataset.tog]); save(); });
-$('#glow').oninput = e => { state.glow = +e.target.value; bloom.strength = 0.9 * state.glow; save(); };
+$('#glow').oninput = e => { state.glow = +e.target.value; bloom.strength = 0.55 * state.glow; save(); };
 function setHidden(v) { document.body.classList.toggle('hide-ui', v); if (v) toast('Press H or use the corner button to bring the controls back.'); }
 $('#hideBtn').onclick = () => setHidden(true);
 $('#showUi').onclick = () => setHidden(false);
@@ -1564,7 +1824,7 @@ $('#panelBtn').onclick = () => document.body.classList.toggle('panel-open');
 $$('.tabs button').forEach(b => b.onclick = () => {
   state.tab = b.dataset.tab;
   $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  for (const t of ['inspect', 'plot', 'scale']) $('#tab-' + t).hidden = t !== state.tab;
+  for (const t of ['inspect', 'plot', 'scale', 'scenes']) $('#tab-' + t).hidden = t !== state.tab;
   setMode(state.tab === 'scale' ? 'scale' : 'world');
   lastInsp = '';
 });
@@ -1581,7 +1841,7 @@ $('#inspDup').onclick = () => {
   select(spawn({ kind: u.kind, emoji: u.emoji, img: u.img, base: [c.position.x + 0.9, c.position.y, c.position.z + 0.9], scale: u.scale, color: u.color, motion: u.motion, spin: u.spin, trail: u.trail }));
 };
 $('#swarmBtn').onclick = () => {
-  const pal = ['#ff8fd8', '#7df9ff', '#ffe066', '#c9a6ff', '#9dffd9'];
+  const pal = ['#e6c7a4', '#9fbfb0', '#e3c27a', '#c4b4cf', '#d8a59c'];
   for (let i = 0; i < 5; i++) { const v = V(); onShell(3, 5, 0.1)(v); spawn({ kind: 'fairy', base: v.toArray(), color: pal[i], motion: pick(['sphere', 'sphere', 'helix', 'lissajous']), trail: true }, { noSave: true }); }
   save(); toast('Five fairies have arrived.');
 };
@@ -1593,16 +1853,20 @@ for (const [k, p] of Object.entries(PLOTS)) {
   (p.type === 'surface' ? $('#surfChips') : $('#curveChips')).append(b);
 }
 $('#clearPlot').onclick = clearPlot;
-$('#customForm').onsubmit = e => {
-  e.preventDefault();
-  const expr = $('#customFn').value.trim(); const err = $('#plotErr'); err.textContent = '';
+// returns an error message, or '' when the surface was plotted
+function plotCustom(expr) {
   let fn;
   try {
     fn = new Function('x', 'y', 't', `const {sin,cos,tan,asin,acos,atan,atan2,sinh,cosh,tanh,abs,sqrt,cbrt,exp,log,pow,floor,ceil,round,min,max,hypot,sign,PI,E} = Math; const r = Math.hypot(x, y); return (${expr});`);
     let ok = 0; for (const [x, y] of [[0, 0], [1, 2], [-3, 1], [2.5, -2.5]]) if (Number.isFinite(fn(x, y, 0))) ok++;
     if (!ok) throw new Error('That formula does not give a number anywhere on the grid.');
-  } catch (ex) { err.textContent = ex.message.includes('not defined') ? `${ex.message}. Use x, y, t, r and the functions listed below.` : ex.message; return; }
-  plotSurface(fn, { name: 'Your surface', eq: 'z = ' + expr, anim: /\bt\b/.test(expr) });
+  } catch (ex) { return ex.message.includes('not defined') ? `${ex.message}. Use x, y, t, r and the functions listed below.` : ex.message; }
+  plotSurface(fn, { name: 'Your surface', eq: 'z = ' + expr, anim: /\bt\b/.test(expr), custom: expr });
+  return '';
+}
+$('#customForm').onsubmit = e => {
+  e.preventDefault();
+  $('#plotErr').textContent = plotCustom($('#customFn').value.trim());
 };
 // scale panel
 fillScaleSelects();
@@ -1646,6 +1910,7 @@ window.addEventListener('keydown', e => {
   else if ((k === 'delete' || k === 'backspace') && state.selected) { e.preventDefault(); removeCharm(state.selected); }
   else if (k === ' ') { e.preventDefault(); setTog('dreamy', !state.dreamy); save(); }
   else if (k === 'escape') select(null);
+  else if (k === 's') setTog('spotlight', !state.spotlight);
   else if ('12345'.includes(k) && k.length === 1) { state.system = ['cartesian', 'cylindrical', 'spherical', 'frame', 'bare'][+k - 1]; buildSystem(); save(); }
 });
 window.addEventListener('pointerdown', () => { navigator.wakeLock?.request?.('screen').catch(() => {}); }, { once: true });
@@ -1696,7 +1961,7 @@ window.addEventListener('resize', layout);
 
 applyTheme();
 setTog('guides', state.guides); setTog('labels', state.labels); setTog('snap', state.snap); setTog('dreamy', state.dreamy); setTog('mirror', state.mirror);
-$('#glow').value = state.glow; bloom.strength = 0.9 * state.glow;
+$('#glow').value = state.glow; bloom.strength = 0.55 * state.glow;
 setPairSprites();
 const startCharms = Array.isArray(saved?.charms) ? saved.charms : [
   { kind: 'fairy', base: [3.2, 2.6, -1.2] },
@@ -1710,6 +1975,7 @@ const startCharms = Array.isArray(saved?.charms) ? saved.charms : [
 for (const s of startCharms) spawn(s, { quiet: true, noSave: true });
 select(charms.find(c => c.userData.kind === 'heart') || charms[0] || null);
 layout();
+initScenes();
 if (!saved) toast('Drag a charm from the left into space. Drag charms to move them; hold Shift to lift.', 5200);
 
 const clock = new THREE.Clock();
@@ -1722,7 +1988,13 @@ function frame() {
     updateCharms(clockT, dt); updateGuides(); updateMeasures(); plot?.update(clockT); updateInspectorNumbers();
     if (dropRing.visible) dropRing.rotation.z += dt;
   } else if (scale.view === 'pair') updatePair(clockT, dt); else updateLadder(clockT, dt);
+  updateSpotlight(dt);
   updateParticles(dt);
+  if (camTween && state.mode === 'world') {
+    camTween.t = Math.min(1, camTween.t + dt / 1.4); const e = smooth(camTween.t);
+    camera.position.lerpVectors(camTween.p0, camTween.p1, e); controls.target.lerpVectors(camTween.q0, camTween.q1, e);
+    if (camTween.t >= 1) camTween = null;
+  }
   controls.update();
   scene.traverse(o => {
     if (!o.isCSS2DObject) return;
@@ -1735,3 +2007,5 @@ function frame() {
 }
 frame();
 </script>
+</body>
+</html>
