@@ -1343,19 +1343,27 @@ const CHARMS = {
     return { obj: g, tint: [m1] };
   } },
   rose: { name: 'Rose', icon: '🌹', color: '#c97d6c', secret: true, build(c) {
-    const g = new THREE.Group(); const m = phys(c, { ei: 0.35, irid: 0.3, sheen: 1, rough: 0.4, side: THREE.DoubleSide });
-    const GA = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < 24; i++) {
-      const k = i / 23, size = 0.1 + 0.2 * k;
-      const petal = new THREE.Mesh(new THREE.SphereGeometry(size, 20, 12, -0.9, 1.8, 0.2, 1.5), m);
-      const piv = new THREE.Group(); piv.rotation.y = i * GA; piv.add(petal);
-      petal.position.set(0, 0.08 * (1 - k), 0); petal.rotation.x = -0.1 - 1.15 * k * k; petal.position.z = 0.01 + 0.07 * k;
-      g.add(piv);
+    // each petal is a cupped strip of a cylinder; petals wind round on the golden angle,
+    // tight and upright in the middle, opening and curling back at the rim further out
+    const g = new THREE.Group(); const m = phys(c, { ei: 0.35, irid: 0.25, sheen: 1, rough: 0.45, side: THREE.DoubleSide });
+    const GA = Math.PI * (3 - Math.sqrt(5)), N = 19;
+    for (let i = 0; i < N; i++) {
+      const k = i / (N - 1), a0 = i * GA, R = 0.035 + 0.2 * k, H = 0.36 - 0.06 * k, span = 1.45 - 0.6 * k, open = 0.015 + 0.15 * k * k;
+      g.add(new THREE.Mesh(new ParametricGeometry((u, v, t) => {
+        const s = 2 * u - 1, wv = 0.3 + 0.7 * Math.sin(Math.PI / 2 * Math.min(1, v * 1.4)) * (1 - 0.45 * v * v * v * v);
+        const th = a0 + s * span * wv;
+        const r = R * (0.55 + 0.45 * v) + open * v * v + 0.035 * k * v * v * v * s * s; // rim curls outward at the corners
+        t.set(r * Math.cos(th), H * v - 0.07 * k * k * v * v * v - 0.08 * k, r * Math.sin(th));
+      }, 14, 10), m));
     }
     const leaf = std('#a3b596', { ei: 0.3, side: THREE.DoubleSide });
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.6, 8), leaf); stem.position.y = -0.4; g.add(stem);
-    for (const s of [1, -1]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 8), leaf); l.scale.set(1, 0.18, 0.5); l.position.set(0.1 * s, -0.42 - 0.06 * s, 0); l.rotation.z = 0.5 * s; g.add(l); }
-    g.position.y = 0.12;
+    for (let i = 0; i < 5; i++) { // sepals
+      const a = i * TAU / 5, s = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.16, 6), leaf);
+      s.position.set(Math.cos(a) * 0.08, -0.09, Math.sin(a) * 0.1); s.rotation.set(Math.sin(a) * 1.9, 0, -Math.cos(a) * 1.9); g.add(s);
+    }
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.75, 8), leaf); stem.position.y = -0.47; g.add(stem);
+    for (const sd of [1, -1]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 8), leaf); l.scale.set(1, 0.16, 0.48); l.position.set(0.11 * sd, -0.5 - 0.08 * sd, 0); l.rotation.z = 0.5 * sd; g.add(l); }
+    g.rotation.x = 0.3; g.position.y = 0.15;
     const w = new THREE.Group(); w.add(g); return { obj: w, tint: [m] };
   } },
 };
