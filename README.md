@@ -8,6 +8,8 @@ A small 3D world for showing math on a wall. Drag fairies, mushrooms, Möbius st
 
 **Place things in space.** Drag a charm from the left-hand shelf into the scene, or click it to drop it near the origin. There are 19 built-in 3D charms (fairy, butterfly, heart, bow, crystal, gem, moon, planet, mushroom, seashell, torus knot, Möbius strip, icosahedron, and more) and 24 emoji stickers. You can also drop your own PNG or JPG straight onto the stage.
 
+**Combine charms.** Drag one charm onto another and they swirl together into something new. Two Möbius strips make a Klein bottle, a star and a planet make a galaxy, a mushroom by moonlight summons a fairy. There are 14 hidden creations to find. Found ones join the Discoveries shelf, and clicking an undiscovered slot gives you a hint.
+
 **See where everything lives.** Click a charm and its position is shown in Cartesian (x, y, z), cylindrical (r, θ, z) and spherical (ρ, θ, φ) coordinates together. Dashed drop lines, a radius and θ/φ arcs are drawn in the scene for whichever system is active.
 
 **Switch the space.** Pick Cartesian axes, cylindrical rings with π-labelled spokes, nested spherical shells, a 3D plot box, or nothing at all.
@@ -18,7 +20,7 @@ A small 3D world for showing math on a wall. Drag fairies, mushrooms, Möbius st
 
 **Plot.** Animated surfaces (ripple, saddle, egg crate, Gaussian hill) and self-drawing curves (butterfly curve, heart curve, rose, Lorenz attractor, Viviani's curve, helix). You can also type your own `z = f(x, y, t)`.
 
-**Compare sizes in the Scale Lab.** Put two real things side by side at true relative scale, then zoom down until the small one fills the screen. Try a hydrogen atom vs an elephant, a blue whale vs a manicured nail, or a hair bow vs a strand of spaghetti. The Size Ladder lays 28 objects, from a proton to the Sun, on a log scale where each step is ten times bigger. You can add your own objects too.
+**Compare sizes in the Scale Lab.** Put two real things side by side at true relative scale, each drawn as a line-art specimen plate, then zoom down until the small one fills the screen. Try a hydrogen atom vs an elephant, a blue whale vs a manicured nail, or a hair bow vs a strand of spaghetti. The Size Ladder lays 28 objects, from a proton to the Sun, on a log scale where each step is ten times bigger. You can add your own objects too.
 
 **Spotlight.** Press `S` and everything except the selected charm fades, with a soft beam of light on the one you're talking about. Click another charm to move the light.
 
@@ -35,6 +37,8 @@ A small 3D world for showing math on a wall. Drag fairies, mushrooms, Möbius st
 | Move a charm across the floor | Drag it |
 | Raise or lower a charm | Hold `Shift` while dragging, or turn on **Lift** |
 | Snap to half-units | Turn on **Snap** |
+| Combine two charms | Drag one onto the other and let go when the ring lights up |
+| Turn a knob | Drag up or down (hold `Shift` for fine control), scroll, or use the arrow keys; double-click to reset |
 | Remove the selected charm | `Delete` |
 | Deselect | `Esc` or click empty space |
 | Spotlight | `S` |
@@ -57,7 +61,7 @@ It's a single HTML file with no build step. Clone the repo and open `index.html`
 
 ## Where your data goes
 
-Nowhere. Your current scene, saved scenes and any objects you add to the Scale Lab are kept in your browser's local storage. Nothing is sent to a server, and clearing your browser data removes them. Images you drop in stay on your machine; very large ones aren't saved between visits.
+Nowhere. Your current scene, saved scenes, discoveries and any objects you add to the Scale Lab are kept in your browser's local storage. Nothing is sent to a server, and clearing your browser data removes them. Images you drop in stay on your machine; very large ones aren't saved between visits.
 
 ## How it's built
 

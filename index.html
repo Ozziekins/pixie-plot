@@ -91,6 +91,9 @@ select { color: var(--accent); text-transform: uppercase; letter-spacing: .08em;
 .tile:hover { color: var(--ink); border-color: var(--bezel2); }
 .tile img { width: 48px; height: 48px; pointer-events: none; }
 .tile .em { font-size: 30px; line-height: 48px; height: 48px; font-family: 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; }
+#discCount { color: var(--accent); margin-left: 4px; }
+.tile.locked { cursor: help; opacity: .5; }
+.tile.locked .q { display: block; height: 48px; font: 700 22px/48px var(--mono); color: var(--faint); }
 .tiles.stickers { grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .tiles.stickers .tile { padding: 3px 1px; }
 .tiles.stickers .em { font-size: 21px; line-height: 30px; height: 30px; }
@@ -190,7 +193,7 @@ details summary { cursor: pointer; font: 700 9.5px var(--mono); letter-spacing: 
 .scene-list .empty { border-style: dashed; background: none; font-size: 11.5px; line-height: 1.45; color: var(--mute); }
 
 /* dock: switch row */
-#dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px 2px; padding: 9px 12px 8px; max-width: calc(100% - 24px); }
+#dock { position: fixed; left: 12px; right: 12px; margin-inline: auto; width: fit-content; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px 2px; padding: 9px 12px 8px; max-width: calc(100% - 24px); }
 .tog { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 56px; padding: 2px 4px; background: none; border: 0; cursor: pointer; font: 700 8.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); white-space: nowrap; }
 .tog:hover { color: var(--ink); }
 .tog[aria-pressed]::before {
@@ -216,11 +219,11 @@ details summary { cursor: pointer; font: 700 9.5px var(--mono); letter-spacing: 
 .glowctl .knob-val { display: none; }
 
 /* caption + toast */
-#caption { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--topH) + 6px); z-index: 4; max-width: min(760px, calc(100% - 32px)); text-align: center; pointer-events: none; }
+#caption { position: fixed; left: 16px; right: 16px; margin-inline: auto; width: fit-content; top: calc(var(--topH) + 6px); z-index: 4; max-width: min(760px, calc(100% - 32px)); text-align: center; pointer-events: none; }
 #capMain { font: 700 clamp(17px, 2vw, 26px)/1.25 var(--ui); color: var(--ink); text-shadow: 0 0 18px #000; text-wrap: balance; }
 #capSub { margin-top: 7px; font: 12px var(--mono); letter-spacing: .06em; color: var(--mute); text-shadow: 0 0 8px #000; }
 body.hide-ui #caption { top: 24px; }
-#toast { position: fixed; left: 50%; bottom: calc(var(--botH) + 6px); transform: translateX(-50%); z-index: 8; max-width: calc(100% - 32px); padding: 8px 14px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s; background: var(--panel); border: 1px solid var(--bezel2); border-radius: 3px; font-size: 12.5px; }
+#toast { position: fixed; left: 16px; right: 16px; margin-inline: auto; width: fit-content; bottom: calc(var(--botH) + 6px); z-index: 8; max-width: calc(100% - 32px); padding: 8px 14px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s; background: var(--panel); border: 1px solid var(--bezel2); border-radius: 3px; font-size: 12.5px; }
 #toast.show { opacity: 1; }
 #showUi { position: fixed; right: 14px; bottom: 14px; z-index: 9; display: none; padding: 6px 10px; background: var(--panel); border: 1px solid var(--bezel); border-radius: 3px; cursor: pointer; opacity: .35; font: 700 9px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
 #showUi:hover { opacity: 1; }
@@ -290,16 +293,18 @@ body.spot .tick, body.spot .axis-name, body.spot .const-name, body.spot .measure
 <aside id="palette" class="glass" aria-label="Charms">
   <h4>Charms</h4>
   <div class="tiles" id="charmTiles"></div>
+  <h4>Discoveries <span id="discCount"></span></h4>
+  <div class="tiles" id="discTiles"></div>
   <h4>Stickers</h4>
   <div class="tiles stickers" id="stickerTiles"></div>
-  <p class="drop-hint">Drag anything into space. You can also drop your own PNG or JPG straight onto the stage.</p>
+  <p class="drop-hint">Drag anything into space. Drop one charm onto another to combine them into something new. You can also drop your own PNG or JPG onto the stage.</p>
 </aside>
 
 <aside id="panel" class="glass">
   <div class="tabs" role="tablist">
     <button data-tab="inspect" class="on" type="button">Inspect</button>
     <button data-tab="plot" type="button">Plot</button>
-    <button data-tab="scale" type="button">Scale Lab</button>
+    <button data-tab="scale" type="button">Scale</button>
     <button data-tab="scenes" type="button">Scenes</button>
   </div>
 
@@ -812,13 +817,13 @@ const GRID_V = `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(positi
 const GRID_F = `
 uniform float uTime; uniform float uDim; uniform vec3 uCol; uniform vec3 uCol2; varying vec3 vW;
 void main(){
-  vec2 g = vW.xz / 2.0; g.y += uTime * 0.6;
+  vec2 g = vW.xz / 3.0; g.y += uTime * 0.6;
   vec2 fw = fwidth(g); vec2 l = abs(fract(g - 0.5) - 0.5) / max(fw, vec2(1e-4));
   float line = 1.0 - min(min(l.x, l.y), 1.0);
   float dist = length(vW.xz);
   float fade = exp(-dist * 0.012) * (0.25 + 0.75 * smoothstep(5.0, 14.0, dist));
   vec3 col = mix(uCol, uCol2, smoothstep(0.0, 140.0, dist));
-  gl_FragColor = vec4(col * line * fade * uDim, 1.0);
+  gl_FragColor = vec4(col * line * fade * uDim * 0.45, 1.0);
 }`;
 const SUN_V = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const SUN_F = `
@@ -828,7 +833,7 @@ void main(){
   float y = vUv.y;
   if (y < 0.48) { float band = fract(y * 14.0 + uTime * 0.15); if (band < (0.48 - y) * 1.9) discard; }
   vec3 col = mix(uBot, uTop, smoothstep(0.0, 1.0, y));
-  gl_FragColor = vec4(col * smoothstep(0.5, 0.47, d) * 0.85 * uDim, 1.0);
+  gl_FragColor = vec4(col * smoothstep(0.5, 0.47, d) * 0.22 * uDim, 1.0);
 }`;
 function stardust(t, n = 3200, dim = 1) {
   const g = new THREE.Group();
@@ -872,14 +877,14 @@ const BACKGROUNDS = {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), fm); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.04; g.add(floor);
     const sm = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uDim: dimU, uTop: { value: new THREE.Color('#e8c98e') }, uBot: { value: new THREE.Color(t.x) } }, vertexShader: SUN_V, fragmentShader: SUN_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     timeUniforms.add(sm.uniforms.uTime);
-    const sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), sm); g.add(sunMesh);
+    const sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(64, 64), sm); g.add(sunMesh);
     g.add(pointCloud(1500, onShell(150, 260, 0.08), ['#ffffff', t.soft, t.z], 1.5, 4, 0, 0.6));
     const dir = V();
     return { group: g, update() {
       dir.copy(controls.target).sub(camera.position); dir.y = 0;
       if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
       dir.normalize();
-      sunMesh.position.copy(controls.target).addScaledVector(dir, 260).setY(34);
+      sunMesh.position.copy(controls.target).addScaledVector(dir, 260).setY(22);
       sunMesh.lookAt(camera.position);
     } };
   } },
@@ -928,8 +933,8 @@ function setBackground() {
 }
 
 /* ---------------- charm builders ---------------- */
-const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: o.ei ?? 0.35, roughness: o.rough ?? 0.35, metalness: o.metal ?? 0.1, flatShading: !!o.flat, side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, opacity: o.opacity ?? 1 });
-const phys = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: o.ei ?? 0.22, roughness: o.rough ?? 0.15, metalness: o.metal ?? 0.1, iridescence: o.irid ?? 1, iridescenceIOR: 1.4, clearcoat: o.coat ?? 0.6, sheen: o.sheen ?? 0, sheenColor: new THREE.Color('#ffffff'), flatShading: !!o.flat, side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, opacity: o.opacity ?? 1 });
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, envMapIntensity: 0.55, emissive: color, emissiveIntensity: o.ei ?? 0.35, roughness: o.rough ?? 0.35, metalness: o.metal ?? 0.1, flatShading: !!o.flat, side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, opacity: o.opacity ?? 1 });
+const phys = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, envMapIntensity: 0.55, emissive: color, emissiveIntensity: o.ei ?? 0.22, roughness: o.rough ?? 0.15, metalness: o.metal ?? 0.1, iridescence: (o.irid ?? 1) * 0.6, iridescenceIOR: 1.4, clearcoat: o.coat ?? 0.6, sheen: o.sheen ?? 0, sheenColor: new THREE.Color('#ffffff'), flatShading: !!o.flat, side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, opacity: o.opacity ?? 1 });
 function fit(geo, size) {
   geo.computeBoundingBox(); geo.center(); geo.computeBoundingSphere();
   const s = size / (geo.boundingSphere.radius * 2); geo.scale(s, s, s); return geo;
@@ -1074,6 +1079,114 @@ const CHARMS = {
     const lm = new THREE.LineBasicMaterial({ color: c }); g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), lm));
     return { obj: g, tint: [m, lm] };
   } },
+
+  /* ----- hidden charms: only made by combining two others ----- */
+  klein: { name: 'Klein bottle', icon: '🫙', color: '#9fb8a8', secret: true, build: c => one(fit(new ParametricGeometry((u, v, t) => {
+    const U = u * TAU, W = v * TAU, k = 2 + Math.cos(U / 2) * Math.sin(W) - Math.sin(U / 2) * Math.sin(2 * W);
+    t.set(k * Math.cos(U), Math.sin(U / 2) * Math.sin(W) + Math.cos(U / 2) * Math.sin(2 * W), k * Math.sin(U));
+  }, 140, 36), 1.35), phys(c, { irid: 1, ei: 0.3, side: THREE.DoubleSide })) },
+  dodeca: { name: 'Dodecahedron', icon: '⬟', color: '#c4b4cf', secret: true, build(c) {
+    const g = new THREE.Group(); const geo = new THREE.DodecahedronGeometry(0.55, 0);
+    const m = phys(c, { flat: true, transparent: true, opacity: 0.45, ei: 0.25 }); g.add(new THREE.Mesh(geo, m));
+    const lm = new THREE.LineBasicMaterial({ color: c }); g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), lm));
+    return { obj: g, tint: [m, lm] };
+  } },
+  potion: { name: 'Potion', icon: '🧪', color: '#ab9fc0', secret: true, build(c) {
+    const g = new THREE.Group(); const V2 = (a, b) => new THREE.Vector2(a, b);
+    const liquid = std(c, { ei: 0.75 });
+    g.add(new THREE.Mesh(new THREE.LatheGeometry([V2(0.001, -0.44), V2(0.33, -0.41), V2(0.41, -0.22), V2(0.37, -0.02), V2(0.001, -0.02)], 40), liquid));
+    const glass = phys('#e8ece4', { transparent: true, opacity: 0.3, rough: 0.05, irid: 0.6, ei: 0.05, side: THREE.DoubleSide });
+    g.add(new THREE.Mesh(new THREE.LatheGeometry([V2(0.001, -0.48), V2(0.36, -0.45), V2(0.45, -0.22), V2(0.39, 0.05), V2(0.14, 0.2), V2(0.12, 0.44)], 40), glass));
+    const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.14, 16), std('#8c6b52', { ei: 0.2, rough: 0.8 })); cork.position.y = 0.48; g.add(cork);
+    return { obj: g, tint: [liquid] };
+  } },
+  wand: { name: 'Wand', icon: '🪄', color: '#e3c27a', secret: true, trail: true, build(c) {
+    const g = new THREE.Group();
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 1.0, 12), std('#8c6b52', { ei: 0.25 })); stick.position.y = -0.15; g.add(stick);
+    const m = phys(c, { irid: 0.4, ei: 0.6, metal: 0.3 });
+    const star = new THREE.Mesh(fit(new THREE.ExtrudeGeometry(starShape(), EXTRUDE), 0.42), m); star.position.y = 0.48; g.add(star);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.setScalar(0.8); glow.position.y = 0.48; g.add(glow);
+    g.rotation.z = -0.35;
+    const w = new THREE.Group(); w.add(g); return { obj: w, tint: [m, glow.material] };
+  } },
+  crown: { name: 'Crown', icon: '👑', color: '#e3c27a', secret: true, build(c) {
+    const g = new THREE.Group(); const gold = std(c, { ei: 0.35, metal: 0.8, rough: 0.25, side: THREE.DoubleSide });
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.4, 0.24, 40, 1, true), gold));
+    const jewel = phys('#c97d6c', { ei: 0.5, flat: true });
+    for (let i = 0; i < 6; i++) {
+      const a = i * TAU / 6;
+      const p = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 4), gold); p.position.set(Math.cos(a) * 0.41, 0.26, Math.sin(a) * 0.41); g.add(p);
+      const j = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), jewel); j.position.set(Math.cos(a) * 0.41, 0.44, Math.sin(a) * 0.41); g.add(j);
+    }
+    const front = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), phys('#8fb5ae', { ei: 0.5, flat: true })); front.position.set(0, 0, 0.42); g.add(front);
+    g.position.y = -0.1;
+    const w = new THREE.Group(); w.add(g); return { obj: w, tint: [gold] };
+  } },
+  pearl: { name: 'Pearl', icon: '🦪', color: '#f3ece0', secret: true, build(c) {
+    const g = new THREE.Group(); g.add(CHARMS.shell.build('#e3c8b5').obj);
+    const m = phys(c, { irid: 1, coat: 1, rough: 0.1, ei: 0.35 });
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 20), m); p.position.set(0, 0.25, 0.3); g.add(p);
+    return { obj: g, tint: [m] };
+  } },
+  comet: { name: 'Comet', icon: '☄️', color: '#efe0b4', secret: true, motion: 'orbit', trail: true, build(c) {
+    const g = new THREE.Group(); const m = std(c, { ei: 1 });
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), m));
+    const tm = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.5, 24, 1, true), tm); tail.rotation.z = Math.PI / 2; tail.position.x = -0.8; g.add(tail);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.setScalar(0.9); g.add(glow);
+    return { obj: g, tint: [m, tm, glow.material] };
+  } },
+  galaxy: { name: 'Galaxy', icon: '🌌', color: '#c4b4cf', secret: true, build(c) {
+    const g = new THREE.Group();
+    g.add(pointCloud(1100, (v, i) => {
+      const r = Math.pow(Math.random(), 0.7) * 0.75, a = r * 9 + (i % 2) * Math.PI + rand(-0.35, 0.35);
+      v.set(r * Math.cos(a), rand(-0.05, 0.05) * (1 - r), r * Math.sin(a));
+    }, [c, '#efe4d4', '#e3c27a'], 0.12, 0.45, 1, 0.5, { value: 1 }));
+    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#efe4d4', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+    core.scale.setScalar(0.5); g.add(core);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), new THREE.MeshBasicMaterial({ visible: false }))); // invisible, just for clicking
+    g.rotation.x = 0.45;
+    const w = new THREE.Group(); w.add(g); return { obj: w, tint: [] };
+  } },
+  fairyring: { name: 'Fairy ring', icon: '🍄', color: '#b8644c', secret: true, motion: 'still', build(c) {
+    const g = new THREE.Group(); const tint = [];
+    for (let i = 0; i < 7; i++) {
+      const a = i * TAU / 7, b = CHARMS.mushroom.build(c);
+      b.obj.scale.setScalar(0.34 + 0.06 * Math.sin(i * 2.3)); b.obj.position.set(Math.cos(a) * 0.62, 0, Math.sin(a) * 0.62); g.add(b.obj); tint.push(...b.tint);
+    }
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#efe0b4', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.setScalar(1.2); g.add(glow);
+    return { obj: g, tint };
+  } },
+  heartgem: { name: 'Heart crystal', icon: '💗', color: '#ab9fc0', secret: true, build: c => one(fit(new THREE.ExtrudeGeometry(heartShape(), { depth: 0.35, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.1, bevelSegments: 1, curveSegments: 5 }), 1.15), phys(c, { flat: true, irid: 1, ei: 0.3, transparent: true, opacity: 0.85 })) },
+  snowglobe: { name: 'Fairy in a bubble', icon: '🫧', color: '#e6c7a4', secret: true, spin: false, build(c) {
+    const g = new THREE.Group(); const f = CHARMS.fairy.build(c); f.obj.scale.multiplyScalar(0.42); g.add(f.obj);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 40, 28), phys('#e8ece4', { irid: 1, rough: 0.03, ei: 0.04, transparent: true, opacity: 0.28, coat: 1 })));
+    return { obj: g, tint: f.tint, update: f.update };
+  } },
+  bouquet: { name: 'Bouquet', icon: '💐', color: '#d9a690', secret: true, build(c) {
+    const g = new THREE.Group(); const tint = []; const stem = std('#a3b596', { ei: 0.3 }); const from = V(0, -0.55, 0);
+    for (const [x, y, z, col] of [[-0.28, 0.1, 0, c], [0.28, 0.1, 0, '#e3c27a'], [0, 0.32, 0.08, '#c4b4cf']]) {
+      const f = CHARMS.flower.build(col); f.obj.scale.setScalar(0.65); f.obj.position.set(x, y, z); g.add(f.obj); if (col === c) tint.push(...f.tint);
+      const dir = V(x, y, z).sub(from);
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, dir.length(), 6), stem);
+      s.position.copy(from).addScaledVector(dir, 0.5); s.quaternion.setFromUnitVectors(V(0, 1, 0), dir.normalize()); g.add(s);
+    }
+    return { obj: g, tint };
+  } },
+  sundae: { name: 'Dessert tower', icon: '🍨', color: '#e2b7a3', secret: true, build(c) {
+    const g = new THREE.Group();
+    const d = CHARMS.donut.build('#dba590'); d.obj.scale.setScalar(0.85); d.obj.position.y = -0.35; g.add(d.obj);
+    const i = CHARMS.icecream.build(c); i.obj.scale.setScalar(0.75); i.obj.position.y = 0.3; g.add(i.obj);
+    return { obj: g, tint: i.tint };
+  } },
+  queen: { name: 'Fairy queen', icon: '👸', color: '#e3c27a', secret: true, motion: 'sphere', trail: true, spin: false, build(c) {
+    const f = CHARMS.fairy.build(c); const cr = CHARMS.crown.build('#e3c27a');
+    cr.obj.scale.setScalar(0.22); cr.obj.position.set(0, 0.43, 0); f.obj.add(cr.obj);
+    return { obj: f.obj, tint: f.tint, update: f.update };
+  } },
 };
 const STICKERS = ['🦄', '🍄', '🌸', '🐚', '🧁', '🎀', '💅', '🦋', '🍓', '💎', '🪐', '🌈', '🐱', '👑', '🍰', '🌙', '⭐', '🧚', '🐉', '🦢', '🍒', '🫶', '💄', '🪩'];
 function buildSticker(e) {
@@ -1107,7 +1220,7 @@ function spawn(spec, opts = {}) {
     name: def?.name || (spec.kind === 'sticker' ? 'Sticker' : 'Your image'),
     base, t0: clockT, scale: spec.scale ?? 1, color,
     motion: spec.motion ?? def?.motion ?? 'float',
-    spin: spec.spin ?? (spec.kind === 'sticker' || spec.kind === 'image' || spec.kind === 'fairy' || spec.kind === 'butterfly' ? false : true),
+    spin: spec.spin ?? def?.spin ?? (spec.kind === 'sticker' || spec.kind === 'image' || spec.kind === 'fairy' || spec.kind === 'butterfly' ? false : true),
     trail: spec.trail ?? def?.trail ?? false,
     tint: built.tint, update: built.update, inner, acc: 0,
   };
@@ -1152,10 +1265,87 @@ const MOTIONS = [['still', 'Stay put'], ['float', 'Float'], ['orbit', 'Orbit the
 function updateCharms(t, dt) {
   for (const c of charms) {
     const ud = c.userData;
+    if (ud.mergeTo) {
+      ud.mergeT = Math.min(1, ud.mergeT + dt / 0.45);
+      c.position.lerp(ud.mergeTo, Math.min(1, dt * 9));
+      c.scale.setScalar(ud.scale * Math.max(0.05, 1 - ud.mergeT));
+      ud.inner.rotation.y += dt * 8;
+      if (Math.random() < 0.6) emit(c.position, ud.color, 2, { speed: 0.8, life: 0.8, size: 0.5 });
+      continue;
+    }
+    if (ud.pop !== undefined && ud.pop < 1) {
+      ud.pop = Math.min(1, ud.pop + dt * 2.4); const q = ud.pop - 1;
+      c.scale.setScalar(ud.scale * Math.max(0.01, 1 + 2.70158 * q * q * q + 1.70158 * q * q));
+    }
     if (ud.dragging) c.position.copy(ud.base); else motionPos(ud, t - ud.t0, c.position);
     if (ud.spin) ud.inner.rotation.y += dt * 0.8;
     ud.update?.(t, dt, c);
     if (ud.trail && !(spot.f < 0.6 && c !== state.selected)) { ud.acc += dt * 38; while (ud.acc > 1) { ud.acc--; emit(c.position, ud.kind === 'fairy' || ud.kind === 'butterfly' ? pick(sparklePalette()) : ud.color, 1, { speed: 0.25, life: 1.7, size: 0.45 }); } }
+  }
+}
+
+/* ---------------- combining: drop one charm onto another ---------------- */
+const RECIPES = [
+  ['mobius', 'mobius', 'klein'], ['icosa', 'icosa', 'dodeca'], ['bubble', 'crystal', 'potion'], ['star', 'crystal', 'wand'],
+  ['gem', 'star', 'crown'], ['bubble', 'shell', 'pearl'], ['star', 'moon', 'comet'], ['star', 'planet', 'galaxy'],
+  ['mushroom', 'mushroom', 'fairyring'], ['heart', 'gem', 'heartgem'], ['bubble', 'fairy', 'snowglobe'], ['flower', 'flower', 'bouquet'],
+  ['donut', 'icecream', 'sundae'], ['crown', 'fairy', 'queen'], ['fairy', 'flower', 'butterfly'], ['moon', 'mushroom', 'fairy'],
+  ['rainbow', 'crystal', 'gem'], ['heart', 'heart', 'bow'],
+];
+const recipeKey = (a, b) => [a, b].sort().join('+');
+const RECIPE_MAP = new Map(RECIPES.map(([a, b, r]) => [recipeKey(a, b), { a, b, r }]));
+const SECRET_KINDS = Object.keys(CHARMS).filter(k => CHARMS[k].secret);
+const DISC_KEY = 'pixieplot.discoveries.v1';
+let discovered = new Set();
+try { const v = JSON.parse(localStorage.getItem(DISC_KEY) || '[]'); if (Array.isArray(v)) discovered = new Set(v.filter(k => CHARMS[k]?.secret)); } catch (e) { /* storage unavailable */ }
+function saveDiscoveries() { try { localStorage.setItem(DISC_KEY, JSON.stringify([...discovered])); } catch (e) { /* storage unavailable */ } }
+const mergeRing = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.02, 8, 72), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9 }));
+mergeRing.rotation.x = Math.PI / 2; mergeRing.visible = false; scene.add(mergeRing);
+const mergeLabel = makeLabel('', 'pill'); mergeLabel.userData.want = false; scene.add(mergeLabel);
+const canMerge = c => !!CHARMS[c.userData.kind] && !c.userData.merging;
+function mergeTarget(c) {
+  let best = null, bd = Infinity;
+  for (const o of charms) {
+    if (o === c || !canMerge(o)) continue;
+    const d = Math.hypot(o.position.x - c.position.x, o.position.z - c.position.z);
+    if (d < 0.7 * (o.userData.scale + c.userData.scale) && Math.abs(o.position.y - c.position.y) < 1.6 && d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+function updateMergeHint() {
+  const t = drag?.target;
+  if (!t || t.userData.merging) { mergeRing.visible = false; mergeLabel.userData.want = false; return; }
+  const rec = RECIPE_MAP.get(recipeKey(drag.c.userData.kind, t.userData.kind));
+  mergeRing.visible = true; mergeRing.position.copy(t.position);
+  mergeRing.scale.setScalar(t.userData.scale * (1 + 0.06 * Math.sin(clockT * 8)));
+  mergeRing.material.color.set(rec ? T().accent : '#5a534a');
+  mergeLabel.userData.want = true; mergeLabel.position.copy(t.position).add(V(0, -0.95 * t.userData.scale, 0));
+  const known = rec && (!CHARMS[rec.r].secret || discovered.has(rec.r));
+  const txt = rec ? `let go → ${known ? CHARMS[rec.r].name : '?'}` : 'no reaction';
+  if (mergeLabel.element.textContent !== txt) mergeLabel.element.textContent = txt;
+}
+const pendingMerges = [];
+function startMerge(a, b, rec) {
+  const mid = a.position.clone().add(b.position).multiplyScalar(0.5);
+  for (const c of [a, b]) { c.userData.merging = true; c.userData.mergeTo = mid; c.userData.mergeT = 0; }
+  if (state.selected === a || state.selected === b) select(null);
+  pendingMerges.push({ a, b, rec, mid, t: 0 });
+}
+function updateMerges(dt) {
+  for (let i = pendingMerges.length - 1; i >= 0; i--) {
+    const m = pendingMerges[i]; m.t += dt / 0.45;
+    if (m.t < 1) continue;
+    pendingMerges.splice(i, 1);
+    removeCharm(m.a); removeCharm(m.b);
+    const def = CHARMS[m.rec.r];
+    const c = spawn({ kind: m.rec.r, base: m.mid.toArray().map(r3) }, { quiet: true });
+    if (!c) continue;
+    c.userData.pop = 0; c.scale.setScalar(0.01);
+    emit(c.position, def.color, 90, { speed: 3, life: 1.4, size: 0.9 });
+    select(c);
+    const isNew = def.secret && !discovered.has(m.rec.r);
+    if (isNew) { discovered.add(m.rec.r); saveDiscoveries(); renderDiscoveries(); }
+    toast(`${CHARMS[m.rec.a].name} + ${CHARMS[m.rec.b].name} = ${def.name}${isNew ? '. New discovery!' : ''}`, 3800);
   }
 }
 
@@ -1382,6 +1572,141 @@ function fmtRatio(r) {
   for (const [v, w] of [[1e24, 'septillion'], [1e21, 'sextillion'], [1e18, 'quintillion'], [1e15, 'quadrillion'], [1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']]) if (r >= v) return `${+(r / v).toPrecision(2)} ${w}`;
   return String(r);
 }
+/* Scale Lab illustrations: line-art specimen plates drawn on a 256px canvas, object sitting on the baseline (y ≈ 238). */
+const IC = { ink: '#e8e0d2', rose: '#c97d6c', red: '#b8644c', deepred: '#8f3f33', sand: '#dcc7a6', sage: '#a3b596', bark: '#8c6b52', dark: '#4a3d33', stone: '#9d9283', blush: '#d8a59c', cream: '#efe4d4', skin: '#e2b7a3', gold: '#e3c27a', blue: '#5a6f86', sky: '#93aba4', lilac: '#ab9fc0', moon: '#d9d0bd', crater: '#b5aa95' };
+const D = {
+  p(x, d, fill, w) { const p = new Path2D(d); if (fill) { x.fillStyle = fill; x.fill(p); } if (w !== 0) { x.save(); if (w) x.lineWidth = w; x.stroke(p); x.restore(); } },
+  c(x, cx, cy, r, fill, w) { D.p(x, `M${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} Z`, fill, w); },
+  e(x, cx, cy, rx, ry, rot, fill, w) { x.save(); x.translate(cx, cy); x.rotate(rot || 0); D.p(x, `M${rx} 0 A${rx} ${ry} 0 1 0 ${-rx} 0 A${rx} ${ry} 0 1 0 ${rx} 0 Z`, fill, w); x.restore(); },
+  r(x, X, Y, W, H, fill, w) { D.p(x, `M${X} ${Y} h${W} v${H} h${-W} Z`, fill, w); },
+  l(x, pts, color, w) { x.save(); x.strokeStyle = color || IC.ink; x.lineWidth = w || 6; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); x.restore(); },
+  tube(x, d, color, w) { D.p(x, d, null, w + 6); x.save(); x.strokeStyle = color; D.p(x, d, null, w); x.restore(); },
+};
+const ILLOS = {
+  'Proton': x => { D.c(x, 128, 128, 108, IC.rose); D.c(x, 128, 84, 24, IC.cream); D.c(x, 90, 150, 24, IC.cream); D.c(x, 166, 150, 24, IC.sky); D.l(x, [[90, 150], [128, 84], [166, 150], [90, 150]], IC.ink, 3); },
+  'Hydrogen atom': x => { for (const a of [0, Math.PI / 3, -Math.PI / 3]) D.e(x, 128, 128, 108, 36, a, null, 4); D.c(x, 128, 128, 20, IC.rose); D.c(x, 236, 128, 10, IC.sky, 4); },
+  'DNA helix': x => {
+    const A = [], B = [];
+    for (let y = 18; y <= 238; y += 4) { const s = Math.sin((y - 18) / 220 * TAU * 1.5); A.push([128 + 62 * s, y]); B.push([128 - 62 * s, y]); }
+    for (let i = 4; i < A.length - 2; i += 5) D.l(x, [A[i], B[i]], i % 10 < 5 ? IC.rose : IC.sage, 6);
+    D.l(x, A, IC.ink, 7); D.l(x, B, IC.ink, 7);
+  },
+  'Virus': x => {
+    for (let k = 0; k < 12; k++) { const a = k * TAU / 12, c = Math.cos(a), s = Math.sin(a); D.l(x, [[128 + c * 70, 128 + s * 70], [128 + c * 98, 128 + s * 98]], IC.ink, 6); D.c(x, 128 + c * 103, 128 + s * 103, 9, IC.rose, 4); }
+    D.c(x, 128, 128, 72, IC.sage); D.c(x, 108, 112, 10, IC.cream, 0); D.c(x, 150, 140, 8, IC.cream, 0);
+  },
+  'Red blood cell': x => { D.e(x, 128, 128, 112, 74, 0, IC.red); D.e(x, 128, 128, 60, 34, 0, IC.deepred, 4); },
+  'Strand of hair': x => { D.tube(x, 'M70 240 C 170 190, 40 130, 130 86 S 170 30, 196 16', IC.bark, 12); },
+  'Glitter flake': x => {
+    const P = []; for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + Math.PI / 6; P.push([128 + 108 * Math.cos(a), 128 + 108 * Math.sin(a)]); }
+    D.p(x, 'M' + P.map(p => p.join(' ')).join(' L') + ' Z', IC.gold);
+    for (const p of P) D.l(x, [[128, 128], p], IC.ink, 3);
+    D.p(x, 'M128 70 L136 120 L186 128 L136 136 L128 186 L120 136 L70 128 L120 120 Z', IC.cream, 3);
+  },
+  'Spaghetti': x => { for (const [dx, ph] of [[-50, 0], [-16, 1.3], [18, 2.4], [52, 3.6]]) { const pts = []; for (let y = 18; y <= 238; y += 6) pts.push(`${128 + dx + 12 * Math.sin(y / 26 + ph)} ${y}`); D.tube(x, 'M' + pts.join(' L'), IC.sand, 10); } },
+  'Ant': x => {
+    for (const [sx, ex] of [[140, 108], [152, 150], [162, 196]]) D.l(x, [[sx, 166], [(sx + ex) / 2, 196], [ex, 236]], IC.ink, 5);
+    D.l(x, [[204, 140], [226, 96], [244, 92]], IC.ink, 4);
+    D.e(x, 82, 158, 52, 34, -0.1, IC.dark); D.e(x, 150, 164, 26, 16, 0, IC.dark); D.c(x, 200, 152, 22, IC.dark);
+  },
+  'Ladybug': x => {
+    for (const lx of [70, 128, 186]) D.l(x, [[lx, 206], [lx - 10, 236]], IC.ink, 5);
+    D.p(x, 'M28 208 A100 100 0 0 1 228 208 Z', IC.red); D.c(x, 226, 194, 22, IC.dark); D.l(x, [[128, 108], [128, 208]], IC.ink, 4);
+    for (const [sx, sy, r] of [[80, 170, 14], [104, 135, 11], [176, 170, 14], [152, 135, 11], [60, 198, 9], [196, 198, 9]]) D.c(x, sx, sy, r, IC.dark, 0);
+  },
+  'Manicured nail': x => { D.p(x, 'M68 240 L68 108 Q68 26 128 26 Q188 26 188 108 L188 240', IC.skin); D.p(x, 'M88 118 Q88 44 128 44 Q168 44 168 118 Q168 150 128 152 Q88 150 88 118 Z', IC.rose); D.l(x, [[108, 70], [106, 104]], IC.cream, 5); },
+  'Strawberry': x => {
+    D.p(x, 'M128 240 C 44 206, 26 104, 70 76 C 100 60, 156 60, 186 76 C 230 104, 212 206, 128 240 Z', IC.red);
+    for (const [sx, sy] of [[96, 110], [128, 100], [160, 110], [84, 150], [116, 140], [148, 140], [176, 150], [104, 184], [140, 180], [124, 214]]) D.e(x, sx, sy, 4, 7, 0, IC.gold, 0);
+    D.p(x, 'M128 78 L86 50 L114 66 L104 24 L128 56 L152 24 L142 66 L170 50 Z', IC.sage, 5);
+  },
+  'Cupcake': x => {
+    D.p(x, 'M58 150 L198 150 L182 240 L74 240 Z', IC.sand);
+    for (const px of [96, 128, 160]) D.l(x, [[px, 156], [px - (px - 128) * 0.15, 234]], IC.bark, 4);
+    D.p(x, 'M48 152 Q36 112 78 106 Q66 70 108 66 Q108 34 140 40 Q172 46 160 72 Q202 74 192 108 Q224 116 208 152 Z', IC.blush);
+    D.c(x, 142, 30, 14, IC.red, 5);
+  },
+  'Lipstick': x => { D.p(x, 'M104 128 L104 56 Q104 36 152 24 L152 128 Z', IC.rose); D.r(x, 94, 124, 68, 30, IC.gold); D.r(x, 86, 150, 84, 90, IC.stone); },
+  'Hair bow': x => {
+    D.p(x, 'M118 140 L82 238 L106 226 L128 146 Z', IC.blush); D.p(x, 'M138 140 L174 238 L150 226 L128 146 Z', IC.blush);
+    D.p(x, 'M128 128 L26 66 Q10 128 26 190 Z', IC.blush); D.p(x, 'M128 128 L230 66 Q246 128 230 190 Z', IC.blush);
+    D.e(x, 128, 128, 22, 28, 0, IC.rose);
+  },
+  'High heel': x => {
+    D.p(x, 'M200 120 L214 236 L222 236 L220 126 Z', IC.dark, 5);
+    D.p(x, 'M24 214 Q22 186 52 180 L140 168 Q176 150 196 100 Q206 78 230 84 Q236 110 228 140 L218 150 Q204 136 186 162 Q150 214 86 226 Q40 236 24 214 Z', IC.rose);
+  },
+  'Cat': x => {
+    D.tube(x, 'M182 232 Q244 222 232 166', IC.stone, 12);
+    D.p(x, 'M68 240 Q46 166 78 124 L70 46 L106 80 Q128 72 150 80 L186 46 L178 124 Q210 166 188 240 Z', IC.stone);
+    D.e(x, 108, 112, 7, 10, 0, IC.gold, 3); D.e(x, 148, 112, 7, 10, 0, IC.gold, 3); D.p(x, 'M122 130 L134 130 L128 138 Z', IC.blush, 3);
+  },
+  'Pony': x => {
+    for (const lx of [76, 100, 150, 172]) D.tube(x, `M${lx} 150 L${lx - 4} 238`, IC.cream, 11);
+    D.tube(x, 'M54 130 Q24 160 36 206', IC.lilac, 12);
+    D.e(x, 114, 138, 72, 38, 0, IC.cream);
+    D.p(x, 'M156 124 L176 58 Q186 40 206 48 L232 70 Q240 82 226 86 L200 80 L192 136 Z', IC.cream);
+    D.p(x, 'M178 52 L160 96 L170 120 L184 70 Z', IC.lilac, 4); D.p(x, 'M196 46 L214 8 L206 50 Z', IC.gold, 4); D.c(x, 208, 64, 4, IC.dark, 0);
+  },
+  'Person': x => {
+    D.l(x, [[116, 168], [104, 238]], IC.ink, 7); D.l(x, [[140, 168], [158, 236]], IC.ink, 7);
+    D.l(x, [[128, 82], [70, 40]], IC.ink, 7); D.l(x, [[128, 86], [194, 104]], IC.ink, 7);
+    D.p(x, 'M128 64 L78 176 Q128 190 178 176 Z', IC.rose); D.c(x, 128, 42, 22, IC.skin);
+  },
+  'Elephant': x => {
+    for (const lx of [64, 96, 148, 174]) D.r(x, lx, 170, 26, 68, IC.stone);
+    D.tube(x, 'M50 130 Q30 150 36 180', IC.stone, 8);
+    D.e(x, 124, 140, 84, 58, 0, IC.stone); D.c(x, 196, 112, 40, IC.stone);
+    D.tube(x, 'M228 120 Q248 176 222 214', IC.stone, 14);
+    D.e(x, 176, 118, 28, 40, -0.2, '#857b70'); D.p(x, 'M210 142 Q226 158 240 150', null, 5); D.c(x, 212, 100, 4, IC.dark, 0);
+  },
+  'Giraffe': x => {
+    for (const lx of [62, 86, 126, 146]) D.tube(x, `M${lx} 160 L${lx} 238`, IC.sand, 9);
+    D.tube(x, 'M44 150 Q30 170 34 190', IC.sand, 6);
+    D.e(x, 96, 150, 60, 30, 0, IC.sand); D.p(x, 'M134 146 L178 34 L200 40 L156 164 Z', IC.sand); D.e(x, 202, 36, 26, 13, 0.35, IC.sand);
+    D.l(x, [[192, 24], [188, 12]], IC.ink, 5); D.l(x, [[204, 26], [204, 13]], IC.ink, 5);
+    for (const [sx, sy, r] of [[70, 146, 9], [100, 140, 10], [124, 156, 8], [86, 162, 7], [150, 130, 7], [162, 100, 7], [172, 70, 6], [112, 128, 6]]) D.c(x, sx, sy, r, IC.bark, 0);
+  },
+  'Blue whale': x => {
+    D.p(x, 'M16 196 Q38 146 138 146 Q208 146 222 176 L250 140 L248 216 L222 198 Q200 238 120 238 Q40 238 16 196 Z', IC.blue);
+    for (const y of [206, 216, 226]) D.l(x, [[50, y], [150, y + 2]], IC.sky, 3);
+    D.p(x, 'M110 214 Q100 236 128 236', null, 5); D.c(x, 46, 184, 4, IC.cream, 0);
+  },
+  'Castle': x => {
+    const cren = (X, Y, W, n) => { const w = W / (2 * n - 1); let d = `M${X} ${Y}`; for (let i = 0; i < n; i++) { d += ` v-12 h${w} v12`; if (i < n - 1) d += ` h${w}`; } return d; };
+    D.r(x, 58, 118, 140, 120, IC.sand); D.p(x, cren(58, 118, 140, 5), IC.sand, 5);
+    D.r(x, 26, 80, 46, 158, IC.sand); D.r(x, 184, 80, 46, 158, IC.sand);
+    D.p(x, 'M20 82 L49 20 L78 82 Z', IC.rose); D.p(x, 'M178 82 L207 20 L236 82 Z', IC.rose);
+    D.p(x, 'M108 238 L108 190 Q128 166 148 190 L148 238', IC.dark); D.r(x, 42, 120, 14, 22, IC.dark, 0); D.r(x, 200, 120, 14, 22, IC.dark, 0);
+  },
+  'Eiffel Tower': x => {
+    D.p(x, 'M56 240 Q98 170 110 104 L118 34 L128 14 L138 34 L146 104 Q158 170 200 240 L172 240 Q152 196 128 196 Q104 196 84 240 Z', IC.bark);
+    D.l(x, [[96, 160], [160, 160]], IC.ink, 5); D.l(x, [[110, 104], [146, 104]], IC.ink, 5);
+    for (const [a, b] of [[[100, 160], [146, 104]], [[156, 160], [110, 104]], [[112, 104], [136, 38]], [[144, 104], [120, 38]]]) D.l(x, [a, b], IC.ink, 3);
+  },
+  'Mount Everest': x => {
+    D.p(x, 'M8 240 L92 92 L120 128 L162 30 L248 240 Z', IC.stone);
+    D.p(x, 'M162 30 L138 86 L152 78 L162 94 L174 76 L190 86 Z', IC.cream, 4); D.p(x, 'M92 92 L76 122 L92 116 L104 108 Z', IC.cream, 4);
+  },
+  'The Moon': x => { D.c(x, 128, 128, 108, IC.moon); for (const [cx, cy, r] of [[96, 96, 20], [160, 150, 26], [110, 176, 12], [166, 86, 10], [74, 150, 9]]) D.c(x, cx, cy, r, IC.crater, 3); },
+  'Earth': x => {
+    D.c(x, 128, 128, 108, IC.blue, 0);
+    x.save(); x.beginPath(); x.arc(128, 128, 108, 0, TAU); x.clip();
+    D.p(x, 'M40 60 Q90 40 110 80 Q100 120 130 130 Q150 170 120 210 Q90 200 80 160 Q50 140 40 100 Z', IC.sage, 0);
+    D.p(x, 'M160 40 Q210 60 220 110 Q190 130 170 110 Q150 80 160 40 Z', IC.sage, 0);
+    D.p(x, 'M170 160 Q210 160 214 190 Q190 210 168 194 Z', IC.sage, 0);
+    x.restore(); D.c(x, 128, 128, 108, null);
+  },
+  'The Sun': x => { for (let k = 0; k < 12; k++) { const a = k * TAU / 12, c = Math.cos(a), s = Math.sin(a); D.tube(x, `M${128 + c * 86} ${128 + s * 86} L${128 + c * 112} ${128 + s * 112}`, IC.gold, 8); } D.c(x, 128, 128, 72, IC.gold); },
+};
+const illoCache = new Map();
+function itemTexture(it) {
+  const draw = !it.custom && ILLOS[it.name];
+  if (!draw) return emojiTexture(it.emoji || '⭐');
+  if (!illoCache.has(it.name)) illoCache.set(it.name, canvasTex(256, x => { x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = 6; x.strokeStyle = IC.ink; draw(x); }));
+  return illoCache.get(it.name);
+}
+
 const scaleGroup = new THREE.Group(); scene.add(scaleGroup); scaleGroup.visible = false;
 const pairGroup = new THREE.Group(); scaleGroup.add(pairGroup);
 const ladderGroup = new THREE.Group(); scaleGroup.add(ladderGroup);
@@ -1393,8 +1718,8 @@ const gridMajor = dynLine('#ffffff', 0.45, false, 400, true), gridMinor = dynLin
 pairGroup.add(spA, spB, lblA, lblB, marker, gridMajor, gridMinor);
 function setPairSprites() {
   const A = itemBy(scale.a), B = itemBy(scale.b);
-  spA.material.map = emojiTexture(A.emoji); spA.material.needsUpdate = true;
-  spB.material.map = emojiTexture(B.emoji); spB.material.needsUpdate = true;
+  spA.material.map = itemTexture(A); spA.material.needsUpdate = true;
+  spB.material.map = itemTexture(B); spB.material.needsUpdate = true;
   lblA.element.innerHTML = ''; lblA.element.append(A.name, Object.assign(document.createElement('span'), { textContent: `${fmtLen(A.size)} ${A.note || ''}` }));
   lblB.element.innerHTML = ''; lblB.element.append(B.name, Object.assign(document.createElement('span'), { textContent: `${fmtLen(B.size)} ${B.note || ''}` }));
   const [big, small] = A.size >= B.size ? [A, B] : [B, A];
@@ -1405,9 +1730,9 @@ function setPairSprites() {
   updateCaption();
 }
 function placeSprite(sp, x, d) {
-  const s = d * 1.2;
+  const s = d / 0.86;
   if (s > 400 || s < 2e-4) { sp.visible = false; return false; }
-  sp.visible = true; sp.scale.set(s, s, 1); sp.position.set(x, s * 0.42, 0); return true;
+  sp.visible = true; sp.scale.set(s, s, 1); sp.position.set(x, s * 0.43, 0); return true;
 }
 const smooth = t => t * t * (3 - 2 * t);
 function updatePair(t, dt) {
@@ -1462,7 +1787,7 @@ function buildLadder() {
   const stems = [];
   items.forEach((it, i) => {
     const x = X(Math.log10(it.size)), y = 1.1 + (i % 3) * 1.45;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTexture(it.emoji), transparent: true, alphaTest: 0.05 }));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: itemTexture(it), transparent: true, alphaTest: 0.05 }));
     sp.scale.set(1.15, 1.15, 1); sp.position.set(x, y, 0); ladderGroup.add(sp);
     const l = makeLabel('', 'ladder-name'); l.element.append(it.name, Object.assign(document.createElement('span'), { textContent: fmtLen(it.size) }));
     l.position.set(x, y - 0.78, 0); ladderGroup.add(l);
@@ -1484,7 +1809,7 @@ function syncScaleSelects() { $('#selA').value = scale.a; $('#selB').value = sca
 function fillScaleSelects() {
   for (const id of ['#selA', '#selB']) {
     const s = $(id); s.innerHTML = '';
-    for (const it of [...ITEMS].sort((a, b) => a.size - b.size)) s.append(new Option(`${it.emoji} ${it.name}`, it.name));
+    for (const it of [...ITEMS].sort((a, b) => a.size - b.size)) s.append(new Option(it.name, it.name));
   }
   syncScaleSelects();
 }
@@ -1519,6 +1844,7 @@ function updateCaption() {
 
 /* ---------------- interaction ---------------- */
 const ray = new THREE.Raycaster(); ray.camera = camera;
+ray.params.Line.threshold = 0.05; ray.params.Points.threshold = 0.1;
 const ndc = new THREE.Vector2();
 function setNdc(e) {
   const r = renderer.domElement.getBoundingClientRect();
@@ -1527,7 +1853,7 @@ function setNdc(e) {
   ray.setFromCamera(ndc, camera);
 }
 function pickCharm() {
-  for (const h of ray.intersectObjects(charms, true)) { let o = h.object; while (o && !o.userData.isCharm) o = o.parent; if (o) return o; }
+  for (const h of ray.intersectObjects(charms, true)) { let o = h.object; while (o && !o.userData.isCharm) o = o.parent; if (o && !o.userData.merging) return o; }
   return null;
 }
 const floorPlane = new THREE.Plane(V(0, 1, 0), 0), dragPlane = new THREE.Plane(), hit = V(), dragOffset = V();
@@ -1564,12 +1890,29 @@ cvs.addEventListener('pointermove', e => {
     hit.add(dragOffset); const b = drag.c.userData.base;
     if (drag.vertical) b.y = clamp(hit.y, -4, 10); else { b.x = clamp(hit.x, -12, 12); b.z = clamp(hit.z, -12, 12); }
     if (state.snap) { b.x = Math.round(b.x * 2) / 2; b.y = Math.round(b.y * 2) / 2; b.z = Math.round(b.z * 2) / 2; }
+    drag.target = canMerge(drag.c) ? mergeTarget(drag.c) : null;
     return;
   }
   cvs.style.cursor = pickCharm() ? (state.measure ? 'crosshair' : 'grab') : '';
 });
 window.addEventListener('pointerup', e => {
-  if (drag) { const ud = drag.c.userData; ud.dragging = false; ud.t0 = clockT; drag = null; save(); }
+  if (drag) {
+    const c = drag.c, ud = c.userData, t = drag.target;
+    ud.dragging = false; ud.t0 = clockT; drag = null;
+    if (t && !t.userData.merging && canMerge(c)) {
+      const rec = RECIPE_MAP.get(recipeKey(ud.kind, t.userData.kind));
+      if (rec) startMerge(c, t, rec);
+      else {
+        toast('No reaction. Try a different pair.');
+        const away = V(c.position.x - t.position.x, 0, c.position.z - t.position.z);
+        if (away.lengthSq() < 1e-4) away.set(1, 0, 0);
+        ud.base.addScaledVector(away.normalize(), 0.9);
+        emit(t.position, '#9d9283', 14, { speed: 1, life: 0.7, size: 0.5 });
+      }
+    }
+    mergeRing.visible = false; mergeLabel.userData.want = false;
+    save();
+  }
   controls.enabled = true;
   if (down && !down.onCharm && state.mode === 'world' && e.target === cvs && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) select(null);
   down = null;
@@ -1954,7 +2297,7 @@ fillScaleSelects();
 $('#selA').onchange = e => { scale.a = e.target.value; scale.zoom = 0; scale.target = null; $('#zoom').value = 0; setPairSprites(); };
 $('#selB').onchange = e => { scale.b = e.target.value; scale.zoom = 0; scale.target = null; $('#zoom').value = 0; setPairSprites(); };
 for (const [a, b] of PRESETS) {
-  const c = document.createElement('button'); c.className = 'chip'; c.type = 'button'; c.textContent = `${itemBy(a).emoji} ${a} vs ${itemBy(b).emoji} ${b}`;
+  const c = document.createElement('button'); c.className = 'chip'; c.type = 'button'; c.textContent = `${a} vs ${b}`;
   c.onclick = () => { scale.a = a; scale.b = b; scale.zoom = 0; scale.target = null; $('#zoom').value = 0; syncScaleSelects(); setPairSprites(); };
   $('#presets').append(c);
 }
@@ -2018,15 +2361,36 @@ function makeThumbs() {
 const thumbs = makeThumbs();
 function tile(parent, spec, label, content) {
   const b = document.createElement('button'); b.className = 'tile'; b.type = 'button'; b.draggable = true; b.title = `Drag ${label} into space, or click to add`;
-  b.append(content); if (label && parent.id === 'charmTiles') b.append(Object.assign(document.createElement('span'), { textContent: label }));
+  b.append(content); if (label && parent.id !== 'stickerTiles') b.append(Object.assign(document.createElement('span'), { textContent: label }));
   b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', JSON.stringify(spec)); e.dataTransfer.effectAllowed = 'copy'; });
   b.onclick = () => { if (state.mode !== 'world') { $('.tabs button[data-tab=inspect]').click(); } select(spawn({ ...spec, base: [rand(-3, 3), rand(1.2, 2.6), rand(-3, 3)] })); };
   parent.append(b);
+  return b;
+}
+const charmIcon = k => thumbs[k] ? Object.assign(document.createElement('img'), { src: thumbs[k], alt: '' }) : Object.assign(document.createElement('span'), { className: 'em', textContent: CHARMS[k].icon });
+function renderDiscoveries() {
+  const box = $('#discTiles'); box.innerHTML = ''; let n = 0;
+  for (const k of SECRET_KINDS) {
+    const rec = RECIPES.find(r => r[2] === k);
+    if (discovered.has(k)) {
+      n++;
+      const b = tile(box, { kind: k }, CHARMS[k].name, charmIcon(k));
+      b.title = `${CHARMS[rec[0]].name} + ${CHARMS[rec[1]].name}. Drag into space, or click to add.`;
+    } else {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tile locked'; b.title = 'Click for a hint';
+      b.append(Object.assign(document.createElement('span'), { className: 'q', textContent: '?' }), Object.assign(document.createElement('span'), { textContent: 'Undiscovered' }));
+      b.onclick = () => toast(`Hint: one ingredient is the ${CHARMS[rec[0]].name.toLowerCase()}.`);
+      box.append(b);
+    }
+  }
+  $('#discCount').textContent = `${n}/${SECRET_KINDS.length}`;
 }
 for (const [k, d] of Object.entries(CHARMS)) {
+  if (d.secret) continue;
   const content = thumbs[k] ? Object.assign(document.createElement('img'), { src: thumbs[k], alt: '' }) : Object.assign(document.createElement('span'), { className: 'em', textContent: d.icon });
   tile($('#charmTiles'), { kind: k }, d.name, content);
 }
+renderDiscoveries();
 for (const e of STICKERS) tile($('#stickerTiles'), { kind: 'sticker', emoji: e }, e, Object.assign(document.createElement('span'), { className: 'em', textContent: e }));
 
 /* ---------------- rotary knobs ---------------- */
@@ -2102,7 +2466,7 @@ function frame() {
   for (const u of timeUniforms) u.value = clockT;
   bgCurrent?.update?.(clockT, dt);
   if (state.mode === 'world') {
-    updateCharms(clockT, dt); updateGuides(); updateMeasures(); plot?.update(clockT); updateInspectorNumbers();
+    updateCharms(clockT, dt); updateMerges(dt); updateMergeHint(); updateGuides(); updateMeasures(); plot?.update(clockT); updateInspectorNumbers();
     if (dropRing.visible) dropRing.rotation.z += dt;
   } else if (scale.view === 'pair') updatePair(clockT, dt); else updateLadder(clockT, dt);
   for (const k of knobs) if (k.input.value !== k.last) k.sync();
