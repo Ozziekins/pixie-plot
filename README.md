@@ -8,7 +8,7 @@ A small 3D world for showing math on a wall. Drag fairies, mushrooms, Möbius st
 
 **Place things in space.** Drag a charm from the left-hand shelf into the scene, or click it to drop it near the origin. There are 28 built-in 3D charms (fairy, butterfly, heart, bow, crystal, gem, moon, planet, mushroom, seashell, strawberry, acorn, ladybug, cloud, an hourglass that really runs, the Utah teapot, a string-art hyperboloid, a cube, a tetrahedron, a torus knot, a Möbius strip, an icosahedron, and more) and 68 emoji stickers (critters, garden, treats, a little lab bench, sky and magic). You can also drop your own PNG or JPG straight onto the stage.
 
-**Combine charms.** Drag one charm onto another and they swirl together into something new. Two Möbius strips make a Klein bottle, a star and a planet make a galaxy, a mushroom by moonlight summons a fairy. Some creations combine again: a Klein bottle and a dodecahedron fold into a spinning 4D tesseract, and a galaxy swallowed by a comet becomes a black hole. There are 30 hidden creations to find, including a star tetrahedron, a catenoid wormhole, a storm cloud, a Sierpiński pyramid, a Kepler-paced solar system, a golden-angle sunflower and a double helix. Found ones join the Discoveries shelf, and clicking an undiscovered slot gives you a hint.
+**Combine charms.** Drag one charm onto another and they swirl together into something new. Two Möbius strips make a Klein bottle, a star and a planet make a galaxy, a mushroom by moonlight summons a fairy. Some creations combine again: a Klein bottle and a dodecahedron fold into a spinning 4D tesseract, and a galaxy swallowed by a comet becomes a black hole. There are 40 hidden creations to find, including a pocket watch that keeps real time, a buckyball, a Menger sponge, a Hopf fibration, a star tetrahedron, a catenoid wormhole, a storm cloud, a Sierpiński pyramid, a Kepler-paced solar system, a golden-angle sunflower and a double helix. Found ones join the Discoveries shelf, and clicking an undiscovered slot gives you a hint.
 
 **See where everything lives.** Click a charm and its position is shown in Cartesian (x, y, z), cylindrical (r, θ, z) and spherical (ρ, θ, φ) coordinates together. Dashed drop lines, a radius and θ/φ arcs are drawn in the scene for whichever system is active.
 
@@ -18,15 +18,15 @@ A small 3D world for showing math on a wall. Drag fairies, mushrooms, Möbius st
 
 **Measure.** Turn on Measure, click two charms, and a live distance line stays between them.
 
-**Plot.** Animated surfaces (ripple, saddle, egg crate, Gaussian hill) and self-drawing curves (butterfly curve, heart curve, rose, Lorenz attractor, Viviani's curve, helix). You can also type your own `z = f(x, y, t)`.
+**Plot.** Surfaces, some of them animated (ripple, saddle, egg crate, Gaussian hill, sombrero, monkey saddle, two-source interference, a vibrating drumhead, MATLAB's peaks, paraboloid) and self-drawing curves (butterfly curve, heart curve, rose, Lorenz and Rössler attractors, Viviani's curve, helix, trefoil knot, spirograph, Lissajous knot, seashell spiral, loxodrome). You can also type your own `z = f(x, y, t)`.
 
-**Compare sizes in the Scale Lab.** Put two real things side by side at true relative scale, each drawn as a line-art specimen plate, then zoom down until the small one fills the screen. Try a hydrogen atom vs an elephant, a blue whale vs a manicured nail, or a hair bow vs a strand of spaghetti. The Size Ladder lays 28 objects, from a proton to the Sun, on a log scale where each step is ten times bigger. You can add your own objects too.
+**Compare sizes in the Scale Lab.** Put two real things side by side at true relative scale, each drawn as a line-art specimen plate, then zoom down until the small one fills the screen. Try a hydrogen atom vs an elephant, a blue whale vs a manicured nail, a hair bow vs a strand of spaghetti, or a tardigrade vs a blue whale. The Size Ladder lays 43 objects, from a proton to the Milky Way, on a log scale where each step is ten times bigger. You can add your own objects too.
 
 **Spotlight.** Press `S` and everything except the selected charm fades, with a soft beam of light on the one you're talking about. Click another charm to move the light.
 
 **Save scenes.** Save the whole arrangement (charms, motions, space, sky, palette, plot, camera angle, spotlight) and load it later. Four starter scenes are included.
 
-**Change the mood.** Seven skies (void, stardust, nebula, constellations, synthwave floor, glitter snowfall, bubbles) and four palettes (Clay, Moss, Dune, Petal).
+**Change the mood.** Thirteen skies (void, stardust, nebula, constellations, synthwave floor, glitter snowfall, bubbles, aurora, fireflies, the Milky Way, a celestial sphere with right ascension, declination and the ecliptic, falling equations, and drifting petals) and ten palettes (Clay, Moss, Dune, Petal, Tide, Ember, Dusk, Orchard, Moonstone, and Chalk, a brighter pastel set for washed-out projectors).
 
 ## Controls
 
@@ -70,7 +70,7 @@ Nowhere. Your current scene, saved scenes, discoveries and any objects you add t
 - Stars, glitter, bubbles and sparkle trails come from one small point-sprite shader
 - The nebula is fractal noise; the synthwave floor is a shader grid
 
-Size figures in the Scale Lab are typical values (a blue whale is about 25 m long, a hydrogen atom about 0.1 nm across). They're meant for building a feel for scale, not as reference data.
+Size figures in the Scale Lab are typical values (a blue whale is about 25 m long, a hydrogen atom about 0.1 nm across, and Betelgeuse changes size as it pulses). They're meant for building a feel for scale, not as reference data.
 
 ## License
 

@@ -76,7 +76,7 @@ select, input[type=text], input[type=number] {
   font: 12px var(--mono); color: var(--ink);
 }
 select { color: var(--accent); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
-.swatches { display: flex; gap: 7px; }
+.swatches { display: flex; gap: 6px; flex-wrap: wrap; }
 .swatch { width: 15px; height: 15px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--bezel2); opacity: .55; }
 .swatch.on { opacity: 1; box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--ink); }
 
@@ -283,6 +283,12 @@ body.spot .tick, body.spot .axis-name, body.spot .const-name, body.spot .measure
       <option value="synthwave">Synthwave floor</option>
       <option value="glitter">Glitter snowfall</option>
       <option value="bubbles">Bubbles</option>
+      <option value="aurora">Aurora</option>
+      <option value="fireflies">Fireflies</option>
+      <option value="milkyway">Milky Way</option>
+      <option value="celestial">Celestial sphere</option>
+      <option value="equations">Falling equations</option>
+      <option value="petals">Drifting petals</option>
     </select>
   </div>
   <div class="group"><span class="cap">Palette</span><div class="swatches" id="themeSw"></div></div>
@@ -449,6 +455,12 @@ const THEMES = {
   moss:  { name: 'Moss',  x: '#aebb8c', y: '#cfa77c', z: '#93aba4', grid: '#6f7a62', soft: '#e7e3d3', accent: '#b9c48f' },
   dune:  { name: 'Dune',  x: '#e2c299', y: '#b48b6a', z: '#a39787', grid: '#7f7366', soft: '#f3e9dc', accent: '#e2c299' },
   petal: { name: 'Petal', x: '#d8a59c', y: '#a9bccb', z: '#c4b4cf', grid: '#8d7f86', soft: '#f1e4e0', accent: '#d8a59c' },
+  tide:  { name: 'Tide',  x: '#8fb5ae', y: '#d9b48c', z: '#a9bccb', grid: '#6c7f80', soft: '#e6ece8', accent: '#9cc3bb' },
+  ember: { name: 'Ember', x: '#d98b6a', y: '#e3c27a', z: '#b58a76', grid: '#83685a', soft: '#f3e4d4', accent: '#e3a36f' },
+  dusk:  { name: 'Dusk',  x: '#ab9fc0', y: '#d8a59c', z: '#8f9cb8', grid: '#76708a', soft: '#ebe6f0', accent: '#c4b4cf' },
+  orchard: { name: 'Orchard', x: '#c97d6c', y: '#a3b596', z: '#e3c27a', grid: '#7d7466', soft: '#f2e8da', accent: '#d9a690' },
+  moonstone: { name: 'Moonstone', x: '#cfc8bd', y: '#9fb0b8', z: '#b9aec4', grid: '#7a7a7e', soft: '#eeece8', accent: '#d7d2ca' },
+  chalk: { name: 'Chalk', x: '#f2d0c4', y: '#cfe3d8', z: '#d4d8f0', grid: '#8a8a8a', soft: '#ffffff', accent: '#f5e6b8' },
 };
 const T = () => THEMES[state.theme];
 
@@ -836,6 +848,19 @@ void main(){
   vec3 col = mix(uBot, uTop, smoothstep(0.0, 1.0, y));
   gl_FragColor = vec4(col * smoothstep(0.5, 0.47, d) * 0.22 * uDim, 1.0);
 }`;
+const AURORA_F = `
+uniform float uTime; uniform float uDim; uniform vec3 uA; uniform vec3 uB; varying vec2 vUv;
+void main(){
+  // only whole-number multiples of the angle, so the curtain wraps around the sky without a seam
+  float a = vUv.x * 6.2831853, t = uTime * 0.06, y = vUv.y;
+  float wave = 0.55 + 0.45 * sin(a * 4.0 + t * 1.3 + 1.7 * sin(a * 3.0 - t * 0.7));
+  wave *= 0.6 + 0.4 * sin(a * 11.0 - t * 2.1 + sin(a * 7.0 + t));
+  float base = 0.16 + 0.08 * sin(a * 2.0 + t * 0.5) + 0.04 * sin(a * 9.0 - t);
+  float fall = smoothstep(base - 0.03, base + 0.015, y) * exp(-(y - base) * 2.6);
+  float rays = 0.65 + 0.35 * sin(a * 90.0 + 3.0 * sin(a * 13.0 + t * 1.5));
+  vec3 col = mix(uA, uB, smoothstep(0.0, 0.35, y - base));
+  gl_FragColor = vec4(col * fall * wave * rays * 0.85 * uDim, 1.0);
+}`;
 function stardust(t, n = 3200, dim = 1) {
   const g = new THREE.Group();
   g.add(pointCloud(n, onShell(70, 150), ['#ffffff', t.soft, t.y, t.z], 1 * dim, 3 * dim, 0, 0.6));
@@ -923,11 +948,106 @@ const BACKGROUNDS = {
       cloud.geometry.attributes.position.needsUpdate = true;
     } };
   } },
+  aurora: { build(t) {
+    const g = stardust(t, 2000, 0.8);
+    const mat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uDim: dimU, uA: { value: new THREE.Color(t.y) }, uB: { value: new THREE.Color(t.z) } }, vertexShader: SUN_V, fragmentShader: AURORA_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    timeUniforms.add(mat.uniforms.uTime);
+    const curtain = new THREE.Mesh(new THREE.CylinderGeometry(110, 110, 80, 160, 1, true), mat); curtain.position.y = 22; curtain.renderOrder = -5; g.add(curtain);
+    return { group: g };
+  } },
+  fireflies: { build(t) {
+    const g = stardust(t, 1400, 0.6);
+    const n = 170, cols = ['#efd9a0', '#dfe8a8', t.accent, '#f3e2b0'];
+    const home = [];
+    const cloud = pointCloud(n, (v, i) => { const r = Math.sqrt(Math.random()) * 13, a = rand(0, TAU); v.set(Math.cos(a) * r, rand(0.2, 7), Math.sin(a) * r); home.push(v.clone()); }, cols, 0.35, 0.75, 0, 1);
+    const arr = cloud.geometry.attributes.position.array; cloud.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
+    const ph = Float32Array.from({ length: n }, () => rand(0, 100));
+    g.add(cloud);
+    return { group: g, update(time) {
+      for (let i = 0; i < n; i++) {
+        const h = home[i], p = ph[i], s = time * 0.25 + p;
+        arr[i * 3] = h.x + Math.sin(s * 1.1) * 1.4 + Math.sin(s * 2.3) * 0.4;
+        arr[i * 3 + 1] = h.y + Math.sin(s * 0.9 + 1) * 0.7;
+        arr[i * 3 + 2] = h.z + Math.cos(s * 1.3) * 1.4;
+      }
+      cloud.geometry.attributes.position.needsUpdate = true;
+    } };
+  } },
+  milkyway: { build(t) {
+    const g = stardust(t, 1800, 0.7); const band = new THREE.Group();
+    const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    const place = (spread, bulge) => v => {
+      const a = rand(0, TAU), core = Math.exp(-((a - Math.PI) ** 2) * 1.2), b = gauss() * spread * (1 + bulge * core), r = rand(110, 160);
+      v.set(Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r, Math.sin(a) * Math.cos(b) * r);
+    };
+    band.add(pointCloud(12000, place(0.16, 1.2), ['#ffffff', t.soft, t.accent], 1, 2.6, 0, 0.5));
+    band.add(pointCloud(900, place(0.07, 1.6), ['#ffffff', t.soft, '#f3e2b0'], 2, 4.5, 0, 0.6));
+    band.add(pointCloud(70, place(0.2, 0), ['#ffffff', t.soft, t.x], 5, 9, 1, 0.8));
+    band.rotation.set(0.5, 0.3, 0.95); g.add(band);
+    return { group: g, update(time) { g.rotation.y = time * 0.003; } };
+  } },
+  celestial: { build(t) {
+    // the celestial sphere: right ascension in hours, declination in degrees, and the ecliptic tilted 23.4°
+    const g = stardust(t, 1800, 0.7); const sky = new THREE.Group(); const R = 95;
+    const onSphere = (ra, dec) => V(Math.cos(dec) * Math.cos(ra) * R, Math.sin(dec) * R, -Math.cos(dec) * Math.sin(ra) * R);
+    for (let h = 0; h < 24; h++) { const pts = []; for (let i = 0; i <= 60; i++) pts.push(onSphere(h / 24 * TAU, -Math.PI / 2 + Math.PI * i / 60)); sky.add(polyline(pts, t.grid, h % 6 ? 0.28 : 0.5)); }
+    for (let d = -75; d <= 75; d += 15) { const pts = []; for (let i = 0; i <= 120; i++) pts.push(onSphere(i / 120 * TAU, d * Math.PI / 180)); sky.add(polyline(pts, d ? t.grid : t.soft, d ? 0.28 : 0.65)); }
+    const ecl = new THREE.Group(); const ep = []; for (let i = 0; i <= 120; i++) ep.push(onSphere(i / 120 * TAU, 0));
+    ecl.add(polyline(ep, t.accent, 0.75)); ecl.rotation.x = 23.44 * Math.PI / 180; sky.add(ecl);
+    for (let h = 0; h < 24; h += 3) { const l = makeLabel(h + 'h', 'const-name', t.soft); l.position.copy(onSphere(h / 24 * TAU, 0.025)); sky.add(l); }
+    for (const d of [30, 60]) { const l = makeLabel('+' + d + '°', 'const-name', t.soft); l.position.copy(onSphere(0.06, d * Math.PI / 180)); sky.add(l); }
+    const el = makeLabel('ecliptic', 'const-name', t.accent); el.position.copy(ep[20]).multiplyScalar(1.02); ecl.add(el);
+    const pol = makeLabel('Polaris', 'const-name', t.soft); pol.position.copy(onSphere(0.6, 89.2 * Math.PI / 180)); sky.add(pol);
+    sky.add(pointCloud(1, v => v.copy(onSphere(0.6, 89.2 * Math.PI / 180)), ['#ffffff'], 8, 8, 1, 0.3));
+    g.add(sky);
+    return { group: g, update(time) { sky.rotation.y = time * 0.006; } };
+  } },
+  equations: { build(t) {
+    const g = stardust(t, 1200, 0.6);
+    const GLYPHS = ['π', '∑', '∫', '∞', '√2', 'θ', 'φ', '∂', '∇', 'e^iπ', 'ℏ', 'λ', 'Δ', 'ζ(s)', '∮', '≈', 'i²=−1', 'ε', 'μ', 'Ω', '∀', '∃', 'dx', 'n!', 'ψ', 'σ', 'ℵ₀', 'sin θ'];
+    const texs = GLYPHS.map(s => canvasTex(256, (x, z) => { x.fillStyle = '#fff'; x.font = `italic ${s.length > 2 ? 70 : 120}px 'Times New Roman', serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, z / 2, z / 2); }));
+    const cols = [t.x, t.y, t.z, t.soft, t.accent]; const n = 150, top = 16, items = [];
+    const pos = () => { const r = rand(9, 26), a = rand(0, TAU); return [Math.cos(a) * r, Math.sin(a) * r]; };
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.SpriteMaterial({ map: pick(texs), color: pick(cols), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      const s = new THREE.Sprite(m); const [x, z] = pos(); s.position.set(x, rand(-1, top), z); s.scale.setScalar(rand(0.8, 1.7));
+      g.add(s); items.push({ s, m, v: rand(0.25, 0.6), o: rand(0.25, 0.55) });
+    }
+    return { group: g, update(time, dt) {
+      for (const it of items) {
+        it.s.position.y -= it.v * dt;
+        if (it.s.position.y < -1) { const [x, z] = pos(); it.s.position.set(x, top, z); }
+        const f = Math.min(1, (it.s.position.y + 1) / 2, (top - it.s.position.y) / 2);
+        const near = THREE.MathUtils.smoothstep(it.s.position.distanceTo(camera.position), 5, 11); // fade glyphs that drift close to the lens
+        it.m.opacity = it.o * f * near * dimU.value;
+      }
+    }, dispose() { texs.forEach(x => x.dispose()); } };
+  } },
+  petals: { build(t) {
+    const g = stardust(t, 1400, 0.7);
+    const shape = new THREE.Shape(); shape.moveTo(0, -0.5); shape.bezierCurveTo(0.42, -0.25, 0.38, 0.35, 0.08, 0.5); shape.lineTo(0, 0.4); shape.lineTo(-0.08, 0.5); shape.bezierCurveTo(-0.38, 0.35, -0.42, -0.25, 0, -0.5);
+    const geo = new THREE.ShapeGeometry(shape, 8); geo.scale(0.22, 0.22, 0.22);
+    const mat = new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide, transparent: true, opacity: 0.7, depthWrite: false });
+    const n = 320, box = 15, top = 16; const mesh = new THREE.InstancedMesh(geo, mat, n); mesh.frustumCulled = false;
+    const cols = [t.x, t.soft, '#e8c4c0', t.accent].map(c => new THREE.Color(c));
+    const P = [], q = new THREE.Quaternion(), e = new THREE.Euler(), sc = V(1, 1, 1), mtx = new THREE.Matrix4();
+    for (let i = 0; i < n; i++) { P.push({ p: V(rand(-box, box), rand(-1, top), rand(-box, box)), v: rand(0.35, 0.8), r: V(rand(0, 6), rand(0, 6), rand(0, 6)), w: V(rand(-1.5, 1.5), rand(-1.5, 1.5), rand(-1.5, 1.5)), ph: rand(0, 10) }); mesh.setColorAt(i, pick(cols)); }
+    g.add(mesh);
+    return { group: g, update(time, dt) {
+      mat.opacity = 0.7 * dimU.value;
+      P.forEach((o, i) => {
+        o.p.y -= o.v * dt; o.p.x += Math.sin(time * 0.7 + o.ph) * 0.5 * dt; o.p.z += Math.cos(time * 0.5 + o.ph) * 0.3 * dt;
+        if (o.p.y < -1) o.p.set(rand(-box, box), top, rand(-box, box));
+        o.r.addScaledVector(o.w, dt); q.setFromEuler(e.set(o.r.x, o.r.y, o.r.z)); mtx.compose(o.p, q, sc); mesh.setMatrixAt(i, mtx);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    } };
+  } },
 };
 const bgGroup = new THREE.Group(); scene.add(bgGroup);
 let bgCurrent = null;
 function setBackground() {
-  if (bgCurrent) { bgGroup.remove(bgCurrent.group); disposeGroup(bgCurrent.group); }
+  if (bgCurrent) { bgGroup.remove(bgCurrent.group); disposeGroup(bgCurrent.group); bgCurrent.dispose?.(); }
   bgCurrent = (BACKGROUNDS[state.bg] || BACKGROUNDS.stardust).build(T());
   bgGroup.add(bgCurrent.group);
   $('#bgSel').value = state.bg;
@@ -1503,6 +1623,135 @@ const CHARMS = {
     const w = new THREE.Group(); w.add(g);
     return { obj: w, tint: [lm], update(t) { mesh.rotation.y = t * 0.4; glow.material.opacity = 0.6 + 0.3 * Math.sin(t * 3); } };
   } },
+  pocketwatch: { name: 'Pocket watch', icon: '⏱️', color: '#e3c27a', secret: true, spin: false, build(c) {
+    // it keeps real time
+    const g = new THREE.Group(); const gold = std(c, { ei: 0.35, metal: 0.8, rough: 0.25 });
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 48).rotateX(Math.PI / 2), gold));
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.44, 48), std('#f3ece0', { ei: 0.5, rough: 0.6 })); face.position.z = 0.062; g.add(face);
+    const ink = std('#4a3d33', { ei: 0.2 });
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12, t = new THREE.Mesh(new THREE.BoxGeometry(0.02, i % 3 ? 0.05 : 0.09, 0.01), ink); t.position.set(Math.sin(a) * 0.37, Math.cos(a) * 0.37, 0.066); t.rotation.z = -a; g.add(t); }
+    const hand = (len, w, m) => { const p = new THREE.Group(); const h = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.01), m); h.position.y = len / 2; p.add(h); p.position.z = 0.072; g.add(p); return p; };
+    const hh = hand(0.2, 0.03, ink), mh = hand(0.32, 0.02, ink), sh = hand(0.36, 0.008, std('#c97d6c', { ei: 0.5 }));
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 16), gold); stem.position.y = 0.55; g.add(stem);
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 8, 24), gold); loop.position.y = 0.68; g.add(loop);
+    return { obj: g, tint: [gold], update() {
+      const d = new Date(), s = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + s / 60, h = d.getHours() % 12 + m / 60;
+      sh.rotation.z = -s / 60 * TAU; mh.rotation.z = -m / 60 * TAU; hh.rotation.z = -h / 12 * TAU;
+    } };
+  } },
+  raincloud: { name: 'Rain cloud', icon: '🌧️', color: '#c9cfd6', secret: true, build(c) {
+    const cl = CHARMS.cloud.build(c); const g = cl.obj;
+    const dm = std('#a9bccb', { ei: 0.6, transparent: true, opacity: 0.85 }), dg = new THREE.CapsuleGeometry(0.012, 0.07, 2, 6);
+    const drops = Array.from({ length: 34 }, () => { const d = new THREE.Mesh(dg, dm); d.userData = { x: rand(-0.5, 0.5), z: rand(-0.15, 0.15), ph: Math.random() }; g.add(d); return d; });
+    return { obj: g, tint: cl.tint, update(t) { for (const d of drops) { const f = (t * 1.3 + d.userData.ph) % 1; d.position.set(d.userData.x, -0.15 - f * 0.85, d.userData.z); d.scale.setScalar(f > 0.9 ? (1 - f) * 10 : 1); } } };
+  } },
+  puzzlecube: { name: 'Puzzle cube', icon: '🧩', color: '#c97d6c', secret: true, build(c) {
+    const g = new THREE.Group(); const body = std('#2a2622', { ei: 0.1, rough: 0.6 }); const S = 0.2, step = 0.215;
+    const faces = [c, '#e3c27a', '#a3b596', '#a9bccb', '#efe4d4', '#d89f6b'].map(x => std(x, { ei: 0.45, rough: 0.4 }));
+    const sg = new THREE.PlaneGeometry(S * 0.86, S * 0.86), cg = new THREE.BoxGeometry(S, S, S);
+    const top = new THREE.Group(); g.add(top);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+      const q = new THREE.Group(); q.position.set(i * step, j * step, k * step); q.add(new THREE.Mesh(cg, body));
+      const put = (m, pos, rot) => { const st = new THREE.Mesh(sg, m); st.position.copy(pos); st.rotation.set(...rot); q.add(st); };
+      const h = S / 2 + 0.002;
+      if (i === 1) put(faces[0], V(h, 0, 0), [0, Math.PI / 2, 0]); if (i === -1) put(faces[1], V(-h, 0, 0), [0, -Math.PI / 2, 0]);
+      if (j === 1) put(faces[2], V(0, h, 0), [-Math.PI / 2, 0, 0]); if (j === -1) put(faces[3], V(0, -h, 0), [Math.PI / 2, 0, 0]);
+      if (k === 1) put(faces[4], V(0, 0, h), [0, 0, 0]); if (k === -1) put(faces[5], V(0, 0, -h), [0, Math.PI, 0]);
+      (j === 1 ? top : g).add(q);
+    }
+    return { obj: g, tint: [faces[0]], update(t) { const n = Math.floor(t / 2), f = clamp((t / 2 - n) * 1.6, 0, 1); top.rotation.y = (n + f * f * (3 - 2 * f)) * Math.PI / 2; } };
+  } },
+  menger: { name: 'Menger sponge', icon: '🧽', color: '#e2c299', secret: true, build(c) {
+    // keep a sub-cube only if at most one of its coordinates is the middle one; repeat
+    const g = new THREE.Group(); const m = phys(c, { flat: true, ei: 0.3, irid: 0.4 });
+    const keep = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if ((i === 0) + (j === 0) + (k === 0) < 2) keep.push([i, j, k]);
+    const L = 1, s1 = L / 3, s2 = L / 9, mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(s2 * 0.98, s2 * 0.98, s2 * 0.98), m, keep.length ** 2), mtx = new THREE.Matrix4();
+    let n = 0; for (const [a, b, cc] of keep) for (const [d, e, f] of keep) mesh.setMatrixAt(n++, mtx.makeTranslation(a * s1 + d * s2, b * s1 + e * s2, cc * s1 + f * s2));
+    g.add(mesh); g.scale.setScalar(0.78);
+    return { obj: g, tint: [m] };
+  } },
+  buckyball: { name: 'Buckyball (C₆₀)', icon: '⚽', color: '#a9bccb', secret: true, build(c) {
+    // cut every corner off an icosahedron a third of the way along each edge: 60 atoms, 12 pentagons, 20 hexagons
+    const g = new THREE.Group(); const ico = new THREE.IcosahedronGeometry(1, 0), pa = ico.attributes.position, verts = [], tri = [];
+    const idx = v => { let i = verts.findIndex(w => w.distanceToSquared(v) < 1e-6); if (i < 0) { verts.push(v.clone()); i = verts.length - 1; } return i; };
+    for (let f = 0; f < pa.count; f += 3) tri.push([0, 1, 2].map(o => idx(V(pa.getX(f + o), pa.getY(f + o), pa.getZ(f + o)))));
+    const P = new Map(), pt = (a, b) => { const k = a + '>' + b; if (!P.has(k)) P.set(k, verts[a].clone().lerp(verts[b], 1 / 3).setLength(0.55)); return P.get(k); };
+    const bonds = [], seen = new Set();
+    for (const [a, b, cc] of tri) {
+      for (const [u, v] of [[a, b], [b, cc], [cc, a]]) { const k = Math.min(u, v) + ':' + Math.max(u, v); if (!seen.has(k)) { seen.add(k); bonds.push(pt(u, v), pt(v, u)); } }
+      for (const [v, u, w] of [[a, b, cc], [b, cc, a], [cc, a, b]]) bonds.push(pt(v, u), pt(v, w));
+    }
+    g.add(segs(bonds, '#efe4d4', 0.7));
+    const am = std(c, { ei: 0.55 }); const atoms = new THREE.InstancedMesh(new THREE.SphereGeometry(0.042, 12, 8), am, P.size); const mtx = new THREE.Matrix4();
+    [...P.values()].forEach((p, i) => atoms.setMatrixAt(i, mtx.makeTranslation(p.x, p.y, p.z))); g.add(atoms);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 8), new THREE.MeshBasicMaterial({ visible: false })));
+    return { obj: g, tint: [am] };
+  } },
+  hopf: { name: 'Hopf fibration', icon: '🔗', color: '#d8a59c', secret: true, build(c) {
+    // circles on the 3-sphere, projected into our space: every circle links every other one exactly once
+    const g = new THREE.Group(); const tint = []; const fibers = [];
+    [[0.35, c], [0.6, '#a9bccb'], [0.78, '#e3c27a']].forEach(([eta, col]) => {
+      const m = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.85 }); if (col === c) tint.push(m);
+      for (let f = 0; f < 10; f++) {
+        const a = f / 10 * TAU, pts = [];
+        for (let i = 0; i <= 96; i++) { const t = i / 96 * TAU, x1 = Math.cos(eta) * Math.cos(a + t), x2 = Math.cos(eta) * Math.sin(a + t), x3 = Math.sin(eta) * Math.cos(t), x4 = Math.sin(eta) * Math.sin(t); pts.push(V(x1, x3, x2).divideScalar(1 - x4)); }
+        fibers.push([pts, m]);
+      }
+    });
+    let R = 0; for (const [pts] of fibers) for (const p of pts) R = Math.max(R, p.length());
+    for (const [pts, m] of fibers) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p => p.multiplyScalar(0.62 / R))), m));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), new THREE.MeshBasicMaterial({ visible: false })));
+    g.rotation.set(1.05, 0, 0.3);
+    const w = new THREE.Group(); w.add(g); return { obj: w, tint };
+  } },
+  firefly: { name: 'Firefly', icon: '✨', color: '#e8df8a', secret: true, motion: 'lissajous', trail: true, spin: false, build(c) {
+    const g = new THREE.Group(); const dark = std('#4a3d33', { ei: 0.25 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.3, 6, 12), dark); body.rotation.z = Math.PI / 2; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 10), std('#c97d6c', { ei: 0.4 })); head.position.x = 0.27; g.add(head);
+    const lm = std(c, { ei: 1.2 }); const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 12), lm); lamp.position.x = -0.22; g.add(lamp);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); glow.position.x = -0.22; glow.scale.setScalar(0.9); g.add(glow);
+    const wm = new THREE.MeshBasicMaterial({ color: '#e9dcc6', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+    const wings = [1, -1].map(s => { const w = new THREE.Mesh(ellipseGeo(0, 0, 0.2, 0.07, 0), wm); w.position.set(0, 0.07, 0.04 * s); w.rotation.x = Math.PI / 2; g.add(w); return w; });
+    const seed = Math.random() * 10;
+    return { obj: g, tint: [lm, glow.material], update(t) {
+      const b = 0.5 + 0.5 * Math.sin((t + seed) * 2.2); glow.material.opacity = 0.2 + 0.8 * b * b; lm.emissiveIntensity = 0.4 + 1.2 * b;
+      wings.forEach((w, i) => { w.rotation.x = Math.PI / 2 + (i ? -1 : 1) * 0.5 * Math.sin((t + seed) * 30); });
+    } };
+  } },
+  magicteapot: { name: 'Enchanted teapot', icon: '🫖', color: '#ab9fc0', secret: true, build(c) {
+    const tp = CHARMS.teapot.build(c); const g = new THREE.Group(); g.add(tp.obj);
+    const puffs = Array.from({ length: 14 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? c : '#efe4d4', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.userData.ph = i / 14; g.add(s); return s; });
+    return { obj: g, tint: tp.tint, update(t) {
+      for (const s of puffs) { const f = (t * 0.35 + s.userData.ph) % 1, a = f * 9 + s.userData.ph * 20; s.position.set(Math.cos(a) * 0.12 * f, 0.28 + f * 0.8, Math.sin(a) * 0.12 * f); s.scale.setScalar(0.08 + f * 0.25); s.material.opacity = Math.sin(f * Math.PI) * 0.8; }
+    } };
+  } },
+  jam: { name: 'Jam jar', icon: '🍯', color: '#b8644c', secret: true, build(c) {
+    const g = new THREE.Group(); const V2 = (a, b) => new THREE.Vector2(a, b);
+    const jam = std(c, { ei: 0.5, rough: 0.3 });
+    g.add(new THREE.Mesh(new THREE.LatheGeometry([V2(0.001, -0.42), V2(0.3, -0.42), V2(0.33, -0.36), V2(0.33, 0.12), V2(0.001, 0.12)], 36), jam));
+    g.add(new THREE.Mesh(new THREE.LatheGeometry([V2(0.001, -0.46), V2(0.33, -0.46), V2(0.37, -0.38), V2(0.37, 0.2), V2(0.3, 0.26), V2(0.3, 0.32)], 36), phys('#e8ece4', { transparent: true, opacity: 0.25, rough: 0.05, irid: 0.5, ei: 0.05, side: THREE.DoubleSide })));
+    const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.44, 0.12, 8), std('#efe4d4', { ei: 0.35, flat: true })); cloth.position.y = 0.33; g.add(cloth);
+    const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.022, 8, 36), std('#d8a59c', { ei: 0.4 })); ribbon.rotation.x = Math.PI / 2; ribbon.position.y = 0.3; g.add(ribbon);
+    const label = new THREE.Mesh(new THREE.CylinderGeometry(0.375, 0.375, 0.2, 36, 1, true, -0.7, 1.4), new THREE.MeshStandardMaterial({ map: canvasTex(256, (x, s) => { x.fillStyle = '#f3ece0'; x.fillRect(0, 0, s, s); x.fillStyle = '#8f3f33'; x.font = "italic 120px 'Times New Roman', serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('jam', s / 2, s / 2 + 6); }), emissive: '#ffffff', emissiveIntensity: 0.15, roughness: 0.7 }));
+    label.position.y = -0.13; g.add(label);
+    return { obj: g, tint: [jam] };
+  } },
+  moonphases: { name: 'Moon phases', icon: '🌗', color: '#a9bccb', secret: true, spin: false, build(c) {
+    const g = new THREE.Group(); const em = std(c, { ei: 0.5 }); g.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), em));
+    for (let k = 0; k < 8; k++) {
+      const ph = k / 8, q = Math.cos(ph * TAU);
+      const tex = canvasTex(128, (x, s) => {
+        const r = 54, m = s / 2; x.fillStyle = '#3a352c'; x.beginPath(); x.arc(m, m, r, 0, TAU); x.fill();
+        x.save(); if (ph > 0.5) { x.translate(s, 0); x.scale(-1, 1); }
+        x.fillStyle = '#efe0b4'; x.beginPath(); x.arc(m, m, r, -Math.PI / 2, Math.PI / 2); x.ellipse(m, m, r * Math.abs(q), r, 0, Math.PI / 2, -Math.PI / 2, q > 0); x.fill(); x.restore();
+      });
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true })); s.scale.setScalar(0.3);
+      const a = k / 8 * TAU; s.position.set(Math.cos(a) * 0.58, 0, -Math.sin(a) * 0.58); g.add(s);
+    }
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 8), new THREE.MeshBasicMaterial({ visible: false })));
+    g.rotation.x = 0.5;
+    const w = new THREE.Group(); w.add(g); return { obj: w, tint: [em] };
+  } },
 };
 const STICKERS = [
   '🦄', '🍄', '🌸', '🐚', '🧁', '🎀', '💅', '🦋', '🍓', '💎', '🪐', '🌈', '🐱', '👑', '🍰', '🌙', '⭐', '🧚', '🐉', '🦢', '🍒', '🫶', '💄', '🪩',
@@ -1621,6 +1870,9 @@ const RECIPES = [
   ['tetra', 'tetra', 'merkaba'], ['cloud', 'cloud', 'storm'], ['acorn', 'cloud', 'oak'], ['hyperboloid', 'blackhole', 'wormhole'],
   ['cube', 'cube', 'tesseract'], ['tetra', 'crystal', 'sierpinski'], ['strawberry', 'icecream', 'sundae'], ['ladybug', 'flower', 'butterfly'],
   ['hourglass', 'galaxy', 'blackhole'], ['strawberry', 'heart', 'rose'], ['cloud', 'star', 'snowflake'],
+  ['hourglass', 'gem', 'pocketwatch'], ['cloud', 'bubble', 'raincloud'], ['cube', 'rainbow', 'puzzlecube'], ['cube', 'sierpinski', 'menger'],
+  ['icosa', 'bubble', 'buckyball'], ['knot', 'hyperboloid', 'hopf'], ['ladybug', 'star', 'firefly'], ['teapot', 'potion', 'magicteapot'],
+  ['strawberry', 'strawberry', 'jam'], ['hourglass', 'moon', 'moonphases'],
 ];
 const recipeKey = (a, b) => [a, b].sort().join('+');
 const RECIPE_MAP = new Map(RECIPES.map(([a, b, r]) => [recipeKey(a, b), { a, b, r }]));
@@ -1852,6 +2104,12 @@ function curvePoints(name) {
   if (name === 'lorenz') { let x = 0.1, y = 0, z = 0; const dt = 0.006; for (let i = 0; i < 9000; i++) { const dx = 10 * (y - x), dy = x * (28 - z) - y, dz = x * y - 8 / 3 * z; x += dx * dt; y += dy * dt; z += dz * dt; if (i > 150 && i % 2 === 0) p.push([x * 0.18, y * 0.18, z * 0.125]); } }
   if (name === 'viviani') for (let i = 0; i <= 1000; i++) { const t = 4 * Math.PI * i / 1000, a = 1.5; p.push([a * (1 + Math.cos(t)), a * Math.sin(t), 2 * a * Math.sin(t / 2)]); }
   if (name === 'helix') for (let i = 0; i <= 900; i++) { const th = 8 * Math.PI * i / 900; p.push([2.5 * Math.cos(th), 2.5 * Math.sin(th), th / TAU * 1.3]); }
+  if (name === 'trefoil') for (let i = 0; i <= 900; i++) { const t = TAU * i / 900, k = 0.95; p.push([(Math.sin(t) + 2 * Math.sin(2 * t)) * k, (Math.cos(t) - 2 * Math.cos(2 * t)) * k, 3 - Math.sin(3 * t) * k]); }
+  if (name === 'spirograph') for (let i = 0; i <= 2400; i++) { const t = 6 * Math.PI * i / 2400, R = 5, r = 3, d = 4.2, q = (R - r) / r, k = 0.7; p.push([((R - r) * Math.cos(t) + d * Math.cos(q * t)) * k, ((R - r) * Math.sin(t) - d * Math.sin(q * t)) * k, 2 + 0.5 * Math.sin(t * 5 / 3)]); }
+  if (name === 'lissajous') for (let i = 0; i <= 1600; i++) { const t = TAU * i / 1600; p.push([4 * Math.sin(3 * t + Math.PI / 2), 4 * Math.sin(2 * t), 3 + 2 * Math.sin(5 * t)]); }
+  if (name === 'logspiral') for (let i = 0; i <= 1500; i++) { const th = 10 * Math.PI * i / 1500, r = 0.12 * Math.exp(0.1 * th); p.push([r * Math.cos(th), r * Math.sin(th), 5 - 4.4 * th / (10 * Math.PI)]); }
+  if (name === 'rossler') { let x = 1, y = 0, z = 0; const dt = 0.008; for (let i = 0; i < 16000; i++) { const dx = -y - z, dy = x + 0.2 * y, dz = 0.2 + z * (x - 5.7); x += dx * dt; y += dy * dt; z += dz * dt; if (i > 400 && i % 3 === 0) p.push([x * 0.32, y * 0.32, 0.3 + z * 0.2]); } }
+  if (name === 'loxodrome') for (let i = 0; i <= 1600; i++) { const lat = -1.5 + 3 * i / 1600, lon = 5 * Math.atanh(Math.sin(lat)); p.push([3 * Math.cos(lat) * Math.cos(lon), 3 * Math.cos(lat) * Math.sin(lon), 3 + 3 * Math.sin(lat)]); }
   return p;
 }
 const PLOTS = {
@@ -1859,12 +2117,24 @@ const PLOTS = {
   saddle: { name: 'Saddle', type: 'surface', eq: 'z = (x² − y²) / 8', fn: (x, y) => 2.5 + (x * x - y * y) / 8 },
   eggcrate: { name: 'Egg crate', type: 'surface', anim: true, eq: 'z = sin(x + t) · cos(y)', fn: (x, y, t) => 2 + 0.8 * Math.sin(x + t) * Math.cos(y) },
   hill: { name: 'Gaussian hill', type: 'surface', eq: 'z = 4 · e^(−(x² + y²) / 5)', fn: (x, y) => 0.2 + 4 * Math.exp(-(x * x + y * y) / 5) },
+  sombrero: { name: 'Sombrero', type: 'surface', eq: 'z = 3 · sin(r) / r', fn: (x, y) => { const r = 1.6 * Math.hypot(x, y); return 1 + 3 * (r < 1e-6 ? 1 : Math.sin(r) / r); } },
+  monkey: { name: 'Monkey saddle', type: 'surface', eq: 'z = (x³ − 3xy²) / 45', fn: (x, y) => 2.5 + (x * x * x - 3 * x * y * y) / 45 },
+  interference: { name: 'Interference', type: 'surface', anim: true, eq: 'two wave sources: z = sin(k·r₁ − ωt) + sin(k·r₂ − ωt)', fn: (x, y, t) => 2 + 0.55 * (Math.sin(2.6 * Math.hypot(x - 1.8, y) - 3 * t) + Math.sin(2.6 * Math.hypot(x + 1.8, y) - 3 * t)) },
+  drum: { name: 'Drumhead', type: 'surface', anim: true, eq: 'square drum, modes (1,1) + (2,3): z = Σ sin(mπx/L) · sin(nπy/L) · cos(ωt)', fn: (x, y, t) => { const u = (x + 5) / 10 * Math.PI, v = (y + 5) / 10 * Math.PI; return 2.2 + 1.5 * Math.sin(u) * Math.sin(v) * Math.cos(1.2 * t) + 1.1 * Math.sin(2 * u) * Math.sin(3 * v) * Math.cos(2.6 * t + 1); } },
+  peaks: { name: 'Peaks', type: 'surface', eq: 'z = 3(1−x)²e^(−x²−(y+1)²) − 10(x/5 − x³ − y⁵)e^(−x²−y²) − ⅓e^(−(x+1)²−y²)', fn: (X, Y) => { const x = X / 1.7, y = Y / 1.7; return 2.6 + 0.42 * (3 * (1 - x) ** 2 * Math.exp(-x * x - (y + 1) ** 2) - 10 * (x / 5 - x ** 3 - y ** 5) * Math.exp(-x * x - y * y) - Math.exp(-((x + 1) ** 2) - y * y) / 3); } },
+  bowl: { name: 'Paraboloid', type: 'surface', eq: 'z = (x² + y²) / 9', fn: (x, y) => 0.3 + (x * x + y * y) / 9 },
   butterfly: { name: 'Butterfly curve', type: 'curve', dur: 5, eq: 'r = e^(cos θ) − 2 cos 4θ − sin⁵(θ/12)' },
   heart: { name: 'Heart curve', type: 'curve', eq: 'x = 16 sin³t,  y = 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t' },
   rose: { name: 'Rose', type: 'curve', eq: 'r = 4.5 · cos 4θ' },
   lorenz: { name: 'Lorenz attractor', type: 'curve', dur: 6, eq: "x' = 10(y − x),  y' = x(28 − z) − y,  z' = xy − 8z/3" },
   viviani: { name: "Viviani's curve", type: 'curve', eq: 'a sphere (ρ = 3) meets a cylinder' },
   helix: { name: 'Helix', type: 'curve', eq: 'r = 2.5,  z = 1.3 · θ / 2π' },
+  trefoil: { name: 'Trefoil knot', type: 'curve', eq: 'x = sin t + 2 sin 2t,  y = cos t − 2 cos 2t,  z = −sin 3t' },
+  spirograph: { name: 'Spirograph', type: 'curve', dur: 4, eq: 'hypotrochoid: R = 5, r = 3, d = 4.2' },
+  lissajous: { name: 'Lissajous knot', type: 'curve', eq: 'x = sin(3t + π/2),  y = sin 2t,  z = sin 5t' },
+  logspiral: { name: 'Seashell spiral', type: 'curve', eq: 'r = 0.12 · e^(0.1θ)  (the equiangular spiral)' },
+  rossler: { name: 'Rössler attractor', type: 'curve', dur: 6, eq: "x' = −y − z,  y' = x + 0.2y,  z' = 0.2 + z(x − 5.7)" },
+  loxodrome: { name: 'Loxodrome', type: 'curve', dur: 4, eq: 'a rhumb line: crosses every meridian at the same angle' },
 };
 function runPlot(key) {
   const p = PLOTS[key];
@@ -1885,13 +2155,20 @@ const ITEMS = [
   ['Elephant', '🐘', 3.2, 'tall'], ['Giraffe', '🦒', 5.5, 'tall'], ['Blue whale', '🐋', 25, 'long'], ['Castle', '🏰', 65, 'tall'],
   ['Eiffel Tower', '🗼', 330, 'tall'], ['Mount Everest', '🏔️', 8849, 'tall'], ['The Moon', '🌙', 3.4748e6, 'across'],
   ['Earth', '🌍', 1.2742e7, 'across'], ['The Sun', '☀️', 1.3927e9, 'across'],
-].map(([name, emoji, size, note]) => ({ name, emoji, size, note }));
+  ['Water molecule', '💧', 2.8e-10, 'across'], ['Bacterium', '🦠', 2e-6, 'long'], ['Pollen grain', '🌼', 3e-5, 'across'],
+  ['Tardigrade', '🐻', 5e-4, 'long'], ['Grain of sand', '🏖️', 6e-4, 'across'], ['Snowflake', '❄️', 3e-3, 'across'],
+  ['Honeybee', '🐝', 1.4e-2, 'long'], ['Teacup', '🍵', 8e-2, 'tall'], ['Bicycle', '🚲', 1.75, 'long'],
+  ['Redwood tree', '🌲', 115, 'tall'], ['Burj Khalifa', '🏙️', 828, 'tall'], ['Marathon', '🏃', 42195, 'long'],
+  ['Jupiter', '🪐', 1.3982e8, 'across'], ['Betelgeuse', '⭐', 1.2e12, 'across (roughly; it pulses)'], ['Milky Way', '🌌', 9.5e20, 'across'],
+].sort((a, b) => a[2] - b[2]).map(([name, emoji, size, note]) => ({ name, emoji, size, note }));
 if (Array.isArray(saved?.customItems)) for (const it of saved.customItems) if (it?.name && it.size > 0 && !ITEMS.some(i => i.name === it.name)) ITEMS.push({ ...it, custom: true });
-const PRESETS = [['Hydrogen atom', 'Elephant'], ['Blue whale', 'Manicured nail'], ['Hair bow', 'Spaghetti'], ['Ant', 'Eiffel Tower'], ['Red blood cell', 'Glitter flake'], ['Strawberry', 'The Sun'], ['Cupcake', 'Earth']];
+const PRESETS = [['Hydrogen atom', 'Elephant'], ['Blue whale', 'Manicured nail'], ['Hair bow', 'Spaghetti'], ['Ant', 'Eiffel Tower'], ['Red blood cell', 'Glitter flake'], ['Strawberry', 'The Sun'], ['Cupcake', 'Earth'], ['Water molecule', 'Teacup'], ['Tardigrade', 'Blue whale'], ['Honeybee', 'Burj Khalifa'], ['Earth', 'Betelgeuse'], ['Hair bow', 'Milky Way'], ['Pollen grain', 'Honeybee'], ['Grain of sand', 'Mount Everest'], ['Bicycle', 'Marathon'], ['Earth', 'Jupiter'], ['Snowflake', 'Redwood tree']];
 const scale = { view: 'pair', a: 'Hydrogen atom', b: 'Elephant', zoom: 0, target: null, tour: false, wait: 0, presetIdx: 0, travel: 0.55, glide: false };
 const itemBy = n => ITEMS.find(i => i.name === n) || ITEMS[0];
 const UNITS = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm'], [1e-12, 'pm'], [1e-15, 'fm']];
 function fmtLen(m) {
+  if (m >= 9.461e14) return `${Number((m / 9.461e15).toPrecision(3)).toLocaleString('en-US')} light-years`;
+  if (m >= 1e12) return `${+(m / 1e12).toPrecision(3)} billion km`;
   if (m >= 1e9) return `${+(m / 1e9).toPrecision(3)} million km`;
   for (const [u, n] of UNITS) if (m >= u * 0.9999) return `${+(m / u).toPrecision(3)} ${n}`;
   return `${+(m / 1e-15).toPrecision(3)} fm`;
@@ -1899,7 +2176,7 @@ function fmtLen(m) {
 function fmtRatio(r) {
   if (r < 10) return r.toFixed(1);
   if (r < 1e6) return Math.round(r).toLocaleString('en-US');
-  for (const [v, w] of [[1e24, 'septillion'], [1e21, 'sextillion'], [1e18, 'quintillion'], [1e15, 'quadrillion'], [1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']]) if (r >= v) return `${+(r / v).toPrecision(2)} ${w}`;
+  for (const [v, w] of [[1e33, 'decillion'], [1e30, 'nonillion'], [1e27, 'octillion'], [1e24, 'septillion'], [1e21, 'sextillion'], [1e18, 'quintillion'], [1e15, 'quadrillion'], [1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']]) if (r >= v) return `${+(r / v).toPrecision(2)} ${w}`;
   return String(r);
 }
 /* Scale Lab illustrations: line-art specimen plates drawn on a 256px canvas, object sitting on the baseline (y ≈ 238). */
@@ -2027,6 +2304,84 @@ const ILLOS = {
     D.p(x, 'M170 160 Q210 160 214 190 Q190 210 168 194 Z', IC.sage, 0);
     x.restore(); D.c(x, 128, 128, 108, null);
   },
+  'Water molecule': x => {
+    D.l(x, [[128, 112], [49, 176]], IC.ink, 12); D.l(x, [[128, 112], [207, 176]], IC.ink, 12);
+    D.c(x, 128, 112, 66, IC.rose); D.c(x, 49, 176, 40, IC.cream); D.c(x, 207, 176, 40, IC.cream);
+    D.p(x, 'M101 196 A40 40 0 0 0 155 196', null, 3); // the 104.5° bond angle
+  },
+  'Bacterium': x => {
+    for (const [y, ph] of [[110, 0], [150, 1.5]]) { const pts = []; for (let i = 0; i <= 20; i++) pts.push([48 - i * 2, y + 12 * Math.sin(i * 0.7 + ph) + (y - 130) * i / 20]); D.l(x, pts, IC.ink, 4); }
+    D.p(x, 'M84 92 L184 92 A38 38 0 0 1 184 168 L84 168 A38 38 0 0 1 84 92 Z', IC.sage);
+    D.e(x, 132, 130, 46, 16, 0.1, '#8fa082', 3); for (const [cx, cy] of [[90, 110], [178, 146], [196, 112]]) D.c(x, cx, cy, 6, IC.cream, 0);
+  },
+  'Pollen grain': x => {
+    for (let k = 0; k < 22; k++) { const a = k * TAU / 22, c = Math.cos(a), s = Math.sin(a); D.p(x, `M${128 + c * 82 - s * 8} ${128 + s * 82 + c * 8} L${128 + c * 106} ${128 + s * 106} L${128 + c * 82 + s * 8} ${128 + s * 82 - c * 8} Z`, IC.gold, 3); }
+    D.c(x, 128, 128, 84, IC.gold); for (const [cx, cy] of [[100, 104], [150, 96], [160, 152], [108, 160], [130, 128]]) D.c(x, cx, cy, 9, '#c9a65c', 3);
+  },
+  'Tardigrade': x => {
+    for (const lx of [62, 104, 146, 186]) { D.e(x, lx, 206, 16, 26, 0, IC.sand); for (const dx of [-8, 0, 8]) D.l(x, [[lx + dx, 228], [lx + dx * 1.4, 240]], IC.ink, 3); }
+    D.p(x, 'M30 170 Q24 96 104 90 Q190 84 222 120 Q244 150 226 180 Q160 204 30 170 Z', IC.sand);
+    for (const sx of [78, 118, 158]) D.p(x, `M${sx} 92 Q${sx - 10} 140 ${sx} 190`, null, 3);
+    D.c(x, 214, 136, 5, IC.dark, 0); D.p(x, 'M230 152 Q240 150 238 160', null, 4);
+  },
+  'Grain of sand': x => {
+    D.p(x, 'M40 168 L62 82 L132 42 L206 70 L228 150 L178 214 L88 220 Z', IC.sand);
+    D.p(x, 'M62 82 L120 120 L132 42 M120 120 L206 70 M120 120 L178 214 M120 120 L40 168', null, 3); D.c(x, 160, 118, 7, IC.cream, 0);
+  },
+  'Snowflake': x => {
+    for (let k = 0; k < 6; k++) {
+      const a = k * TAU / 6 - Math.PI / 2, c = Math.cos(a), s = Math.sin(a), P = (r, o) => [128 + c * r - s * o, 128 + s * r + c * o];
+      D.l(x, [P(0, 0), P(108, 0)], IC.sky, 9);
+      for (const [r, o] of [[50, 26], [80, 20]]) { D.l(x, [P(r, 0), P(r + o, o)], IC.sky, 7); D.l(x, [P(r, 0), P(r + o, -o)], IC.sky, 7); }
+    }
+    D.c(x, 128, 128, 14, IC.cream, 4);
+  },
+  'Honeybee': x => {
+    D.e(x, 118, 92, 46, 28, -0.5, 'rgba(206,222,224,0.55)', 4); D.e(x, 150, 90, 40, 24, -0.9, 'rgba(206,222,224,0.55)', 4);
+    D.p(x, 'M48 160 L22 168 L48 172 Z', IC.dark, 3);
+    x.save(); const body = new Path2D('M48 166 A80 52 0 1 0 208 166 A80 52 0 1 0 48 166 Z'); x.fillStyle = IC.gold; x.fill(body); x.clip(body);
+    x.fillStyle = IC.dark; for (const sx of [84, 124, 164]) x.fillRect(sx, 100, 18, 140); x.restore(); D.p(x, 'M48 166 A80 52 0 1 0 208 166 A80 52 0 1 0 48 166 Z', null);
+    D.c(x, 218, 156, 30, IC.dark); D.l(x, [[226, 130], [240, 100]], IC.ink, 4); D.l(x, [[214, 128], [214, 98]], IC.ink, 4);
+    for (const lx of [100, 130, 160]) D.l(x, [[lx, 214], [lx - 8, 240]], IC.ink, 4);
+  },
+  'Teacup': x => {
+    D.e(x, 128, 222, 116, 18, 0, IC.cream);
+    D.tube(x, 'M196 120 Q246 124 236 160 Q228 190 186 186', IC.blush, 12);
+    D.p(x, 'M34 104 L222 104 Q216 196 128 210 Q40 196 34 104 Z', IC.blush); D.e(x, 128, 104, 94, 16, 0, '#a07860');
+    for (const sx of [96, 128, 160]) D.p(x, `M${sx} 82 Q${sx - 14} 62 ${sx} 44 Q${sx + 14} 26 ${sx} 10`, null, 4);
+  },
+  'Bicycle': x => {
+    for (const cx of [58, 198]) { D.c(x, cx, 186, 52, null, 7); D.c(x, cx, 186, 6, IC.ink, 0); }
+    D.l(x, [[58, 186], [110, 186], [92, 108], [58, 186]], IC.rose, 8); D.l(x, [[110, 186], [180, 112], [92, 108]], IC.rose, 8); D.l(x, [[180, 112], [198, 186]], IC.rose, 8);
+    D.l(x, [[180, 112], [174, 88], [196, 80]], IC.ink, 7); D.l(x, [[92, 108], [88, 90]], IC.ink, 7); D.p(x, 'M66 86 L110 86 Q112 96 88 96 Z', IC.dark, 4);
+  },
+  'Redwood tree': x => {
+    D.p(x, 'M114 240 L118 40 L138 40 L142 240 Z', IC.bark);
+    for (const [y, w] of [[22, 22], [56, 34], [90, 46], [124, 56], [158, 62]]) D.p(x, `M128 ${y} L${128 - w} ${y + 50} L${128 + w} ${y + 50} Z`, IC.sage, 5);
+  },
+  'Burj Khalifa': x => {
+    D.p(x, 'M128 4 L131 40 L136 40 L138 90 L146 90 L148 140 L158 140 L160 186 L172 186 L176 240 L80 240 L84 186 L96 186 L98 140 L108 140 L110 90 L118 90 L120 40 L125 40 Z', IC.stone);
+    for (const y of [60, 110, 160, 210]) D.l(x, [[128, y - 16], [128, y + 16]], IC.sky, 4);
+  },
+  'Marathon': x => {
+    D.tube(x, 'M20 240 Q120 220 80 180 Q40 140 140 130 Q232 120 180 84 Q140 58 196 40', IC.sand, 18);
+    for (const [cx, cy] of [[60, 226], [70, 170], [150, 128], [190, 80]]) D.c(x, cx, cy, 5, IC.rose, 0);
+    D.l(x, [[204, 44], [204, 4]], IC.ink, 5); D.p(x, 'M204 6 L244 16 L204 28 Z', IC.rose, 4);
+  },
+  'Jupiter': x => {
+    D.c(x, 128, 128, 108, IC.sand, 0); x.save(); x.beginPath(); x.arc(128, 128, 108, 0, TAU); x.clip();
+    for (const [y, h, col] of [[44, 16, IC.bark], [80, 22, '#c9a582'], [116, 14, IC.bark], [150, 26, '#c9a582'], [192, 14, IC.bark]]) x.fillStyle = col, x.fillRect(0, y, 256, h);
+    x.restore(); D.e(x, 168, 162, 26, 14, 0, IC.red, 4); D.c(x, 128, 128, 108, null);
+  },
+  'Betelgeuse': x => {
+    for (const [r, a] of [[124, 0.12], [114, 0.25]]) D.c(x, 128, 128, r, `rgba(201,125,108,${a})`, 0);
+    D.c(x, 128, 128, 104, IC.red); for (const [cx, cy, r] of [[96, 100, 22], [160, 150, 28], [150, 84, 14], [92, 168, 16]]) D.c(x, cx, cy, r, '#c46e58', 0);
+  },
+  'Milky Way': x => {
+    for (const ph of [0, Math.PI]) { const P = []; for (let i = 0; i <= 60; i++) { const th = i / 60 * 4.2, r = 14 * Math.exp(0.48 * th); P.push(`${128 + r * Math.cos(th + ph)} ${128 + r * Math.sin(th + ph) * 0.62}`); } D.tube(x, 'M' + P.join(' L'), IC.lilac, 14); }
+    D.e(x, 128, 128, 30, 20, 0, IC.gold);
+    for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 30 + (i * 37) % 90; D.c(x, 128 + Math.cos(a) * r, 128 + Math.sin(a) * r * 0.62, 2.5, IC.cream, 0); }
+  },
   'The Sun': x => { for (let k = 0; k < 12; k++) { const a = k * TAU / 12, c = Math.cos(a), s = Math.sin(a); D.tube(x, `M${128 + c * 86} ${128 + s * 86} L${128 + c * 112} ${128 + s * 112}`, IC.gold, 8); } D.c(x, 128, 128, 72, IC.gold); },
 };
 const illoCache = new Map();
@@ -2116,7 +2471,7 @@ function buildLadder() {
   }
   const stems = [];
   items.forEach((it, i) => {
-    const x = X(Math.log10(it.size)), y = 1.1 + (i % 3) * 1.45;
+    const x = X(Math.log10(it.size)), y = 1.1 + (i % 4) * 1.3;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: itemTexture(it), transparent: true, alphaTest: 0.05 }));
     sp.scale.set(1.15, 1.15, 1); sp.position.set(x, y, 0); ladderGroup.add(sp);
     const l = makeLabel('', 'ladder-name'); l.element.append(it.name, Object.assign(document.createElement('span'), { textContent: fmtLen(it.size) }));
@@ -2434,6 +2789,64 @@ const STARTERS = [
       { kind: 'planet', base: [3.5, 5.5, -3], motion: 'float' },
       { kind: 'moon', base: [-3.8, 6, 2], motion: 'float' },
       { kind: 'fairy', base: [2, 3, 3], motion: 'helix', trail: true },
+    ] },
+  { name: 'Tea party', blurb: 'Cartesian · drifting petals', settings: { system: 'cartesian', bg: 'petals', theme: 'orchard', guides: true, labels: true, dreamy: true },
+    camera: { pos: [7, 5, 9], target: [0, 1.6, 0] }, selected: 0,
+    charms: [
+      { kind: 'teapot', base: [0, 1.6, 0], motion: 'float', scale: 1.6 },
+      ...ring(4, 2.6, 0.9, b => ({ kind: 'strawberry', base: b, motion: 'still' })),
+      ...ring(3, 3.6, 2.4, (b, i) => ({ kind: 'sticker', emoji: ['🍰', '🧁', '🍪'][i], base: b, motion: 'float', spin: false })),
+      { kind: 'fairy', base: [2, 3.2, -1.5], motion: 'sphere', trail: true },
+    ] },
+  { name: 'Drum under the aurora', blurb: 'Frame · vibrating drumhead', settings: { system: 'frame', bg: 'aurora', theme: 'moonstone', guides: false, labels: true, dreamy: true },
+    camera: { pos: [9, 4.5, 11], target: [0, 2.2, 0] }, plot: { key: 'drum' }, selected: -1,
+    charms: [
+      { kind: 'cloud', base: [-3.5, 6.2, -2], motion: 'float' },
+      { kind: 'cloud', base: [3.8, 6.6, 1.5], motion: 'float', scale: 0.8 },
+      { kind: 'moon', base: [0, 7.4, -4], motion: 'float' },
+    ] },
+  { name: 'Firefly pond', blurb: 'Cartesian · two-source interference', settings: { system: 'cartesian', bg: 'fireflies', theme: 'tide', guides: true, labels: true, dreamy: false },
+    camera: { pos: [0.5, 8, 11], target: [0, 1.6, 0] }, plot: { key: 'interference' }, selected: 0,
+    charms: [
+      { kind: 'ladybug', base: [-2.4, 4, 1.6], motion: 'lissajous', trail: true },
+      ...ring(4, 5.6, 1, (b, i) => ({ kind: 'sticker', emoji: ['🪷', '🐸', '🪷', '🌿'][i], base: b, motion: 'still', spin: false })),
+      { kind: 'flower', base: [2.6, 3.6, -2], motion: 'float' },
+    ] },
+  { name: 'Platonic gallery', blurb: 'Spherical · celestial sphere', settings: { system: 'spherical', bg: 'celestial', theme: 'dusk', guides: true, labels: true, dreamy: true },
+    camera: { pos: [8, 5, 10], target: [0, 1.5, 0] }, selected: 0, spotlight: true,
+    charms: [
+      { kind: 'icosa', base: [0, 1.5, 0], motion: 'float', scale: 1.4 },
+      ...ring(3, 3.2, 1.5, (b, i) => ({ kind: ['cube', 'tetra', 'crystal'][i], base: b, motion: 'orbit' })),
+    ] },
+  { name: 'Ember attractor', blurb: 'Frame · Rössler attractor', settings: { system: 'frame', bg: 'milkyway', theme: 'ember', guides: true, labels: true, dreamy: false },
+    camera: { pos: [10, 7, 11], target: [0, 2.4, 0] }, plot: { key: 'rossler' }, selected: 0,
+    charms: [
+      { kind: 'star', base: [3.2, 5.5, -2.5], motion: 'helix', trail: true },
+      { kind: 'planet', base: [-3.6, 5.2, 2.4], motion: 'float' },
+    ] },
+  { name: 'Rhumb line', blurb: 'Spherical · loxodrome', settings: { system: 'spherical', bg: 'stardust', theme: 'moonstone', guides: true, labels: true, dreamy: true },
+    camera: { pos: [8, 6, 9], target: [0, 3, 0] }, plot: { key: 'loxodrome' }, selected: 0,
+    charms: [
+      { kind: 'hourglass', base: [4.6, 1.2, 2.6], motion: 'still', scale: 1.3 },
+      { kind: 'fairy', base: [0, 3, 3.2], motion: 'sphere', trail: true },
+    ] },
+  { name: 'Chalkboard', blurb: 'Cartesian · falling equations', settings: { system: 'cartesian', bg: 'equations', theme: 'chalk', guides: true, labels: true, dreamy: false },
+    camera: { pos: [9, 6, 10], target: [0, 2, 0] }, plot: { key: 'sombrero' }, selected: 0,
+    charms: [
+      { kind: 'hyperboloid', base: [-3.6, 4.6, -2.4], motion: 'float', scale: 1.3 },
+      ...ring(4, 5.2, 4.8, (b, i) => ({ kind: 'sticker', emoji: ['📐', '🧮', '🔭', '🧠'][i], base: b, motion: 'float', spin: false })),
+    ] },
+  { name: 'Woodland spirograph', blurb: 'Cylindrical · spirograph', settings: { system: 'cylindrical', bg: 'fireflies', theme: 'moss', guides: true, labels: true, dreamy: true },
+    camera: { pos: [0.5, 9, 10], target: [0, 1.6, 0] }, plot: { key: 'spirograph' }, selected: 0,
+    charms: [
+      ...ring(5, 4.6, 0.6, (b, i) => ({ kind: i % 2 ? 'acorn' : 'mushroom', base: b, motion: 'still' })),
+      { kind: 'ladybug', base: [0, 3.4, 0], motion: 'rose', trail: true },
+    ] },
+  { name: 'Seashell spiral', blurb: 'Cylindrical · equiangular spiral', settings: { system: 'cylindrical', bg: 'bubbles', theme: 'tide', guides: true, labels: true, dreamy: true },
+    camera: { pos: [7, 6, 9], target: [0, 2.6, 0] }, plot: { key: 'logspiral' }, selected: 0,
+    charms: [
+      { kind: 'shell', base: [3.4, 4.4, -1.6], motion: 'float', scale: 1.3 },
+      ...ring(3, 4.2, 1.2, b => ({ kind: 'bubble', base: b, motion: 'float' })),
     ] },
 ];
 function readLocalScenes() { try { const v = JSON.parse(localStorage.getItem(SCENES_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
