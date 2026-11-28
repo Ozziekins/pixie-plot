@@ -428,6 +428,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { ParametricGeometry } from 'three/addons/geometries/ParametricGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { TeapotGeometry } from 'three/addons/geometries/TeapotGeometry.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -956,6 +957,11 @@ function crescentShape() {
 }
 function ellipseGeo(cx, cy, rx, ry, rot) { const s = new THREE.Shape(); s.absellipse(cx, cy, rx, ry, 0, TAU, false, rot); return new THREE.ShapeGeometry(s, 24); }
 const one = (geo, mat) => ({ obj: new THREE.Mesh(geo, mat), tint: [mat] });
+function platonic(geo, c) { // translucent solid with bright edges
+  const g = new THREE.Group(); const m = phys(c, { flat: true, transparent: true, opacity: 0.45, ei: 0.25 }); g.add(new THREE.Mesh(geo, m));
+  const lm = new THREE.LineBasicMaterial({ color: c }); g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), lm));
+  return { obj: g, tint: [m, lm] };
+}
 function wingPair(parent, mats, upper, lower, pivotY) {
   const pivots = [];
   for (const side of [1, -1]) {
@@ -1078,6 +1084,90 @@ const CHARMS = {
     const m = phys(c, { flat: true, transparent: true, opacity: 0.45, ei: 0.25 }); g.add(new THREE.Mesh(geo, m));
     const lm = new THREE.LineBasicMaterial({ color: c }); g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), lm));
     return { obj: g, tint: [m, lm] };
+  } },
+
+  cube: { name: 'Cube', icon: '🧊', color: '#d4977a', build: c => platonic(new THREE.BoxGeometry(0.72, 0.72, 0.72), c) },
+  tetra: { name: 'Tetrahedron', icon: '🔺', color: '#a3b596', build(c) { const r = platonic(new THREE.TetrahedronGeometry(0.62, 0), c); r.obj.quaternion.setFromUnitVectors(V(1, 1, 1).normalize(), V(0, 1, 0)); const w = new THREE.Group(); w.add(r.obj); return { obj: w, tint: r.tint }; } },
+  hyperboloid: { name: 'Hyperboloid', icon: '🧵', color: '#d8a59c', build(c) {
+    // straight threads between two twisted circles make a curved surface: a ruled hyperboloid
+    const g = new THREE.Group(); const N = 40, R = 0.45, h = 0.5, tw = 2.2; const A = [], B = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * TAU;
+      A.push(Math.cos(a) * R, -h, Math.sin(a) * R, Math.cos(a + tw) * R, h, Math.sin(a + tw) * R);
+      B.push(Math.cos(a) * R, -h, Math.sin(a) * R, Math.cos(a - tw) * R, h, Math.sin(a - tw) * R);
+    }
+    const lm = new THREE.LineBasicMaterial({ color: c }), lm2 = new THREE.LineBasicMaterial({ color: '#a9bccb', transparent: true, opacity: 0.55 });
+    const seg = (arr, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.add(new THREE.LineSegments(geo, m)); };
+    seg(A, lm); seg(B, lm2);
+    const hoop = std('#e3c27a', { ei: 0.4, metal: 0.6 });
+    for (const y of [-h, h]) { const t = new THREE.Mesh(new THREE.TorusGeometry(R, 0.018, 8, 64), hoop); t.rotation.x = Math.PI / 2; t.position.y = y; g.add(t); }
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1, 12), new THREE.MeshBasicMaterial({ visible: false })));
+    return { obj: g, tint: [lm] };
+  } },
+  teapot: { name: 'Utah teapot', icon: '🫖', color: '#a9bccb', build: c => { const geo = new TeapotGeometry(0.34, 8); geo.translate(0, -0.05, 0); return one(geo, phys(c, { ei: 0.3, irid: 0.3, coat: 1, rough: 0.2 })); } },
+  hourglass: { name: 'Hourglass', icon: '⏳', color: '#e2c299', spin: false, build(c) {
+    const g = new THREE.Group(); const V2 = (a, b) => new THREE.Vector2(a, b);
+    const glass = phys('#e8ece4', { transparent: true, opacity: 0.25, rough: 0.05, irid: 0.5, ei: 0.05, side: THREE.DoubleSide });
+    g.add(new THREE.Mesh(new THREE.LatheGeometry([V2(0.3, -0.5), V2(0.31, -0.3), V2(0.18, -0.12), V2(0.04, 0), V2(0.18, 0.12), V2(0.31, 0.3), V2(0.3, 0.5)], 32), glass));
+    const sand = std(c, { ei: 0.5, rough: 0.9 });
+    const top = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.36, 32), sand); top.rotation.x = Math.PI;
+    const topG = new THREE.Group(); topG.position.y = 0.04; top.position.y = 0.18; topG.add(top); g.add(topG);
+    const bot = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.3, 32), sand); bot.geometry.translate(0, 0.15, 0); bot.position.y = -0.48; g.add(bot);
+    const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.46, 6), sand); stream.position.y = -0.23; g.add(stream);
+    const wood = std('#8c6b52', { ei: 0.2, rough: 0.7 });
+    for (const y of [-0.53, 0.53]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.06, 32), wood); d.position.y = y; g.add(d); }
+    for (let i = 0; i < 3; i++) { const a = i * TAU / 3, p = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.06, 8), wood); p.position.set(Math.cos(a) * 0.34, 0, Math.sin(a) * 0.34); g.add(p); }
+    const seed = Math.random() * 12;
+    return { obj: g, tint: [sand], update(t) {
+      const f = ((t + seed) % 12) / 12; // one minute of sand every 12 seconds
+      top.scale.set(Math.max(0.02, 1 - f) ** 0.5, Math.max(0.02, 1 - f), Math.max(0.02, 1 - f) ** 0.5);
+      bot.scale.set(Math.max(0.02, f) ** 0.5, Math.max(0.02, f), Math.max(0.02, f) ** 0.5);
+    } };
+  } },
+  strawberry: { name: 'Strawberry', icon: '🍓', color: '#c97d6c', build(c) {
+    const g = new THREE.Group(); const prof = [[0.001, -0.48], [0.16, -0.36], [0.3, -0.12], [0.36, 0.1], [0.3, 0.28], [0.001, 0.33]];
+    const m = phys(c, { ei: 0.35, irid: 0.2, coat: 1 });
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 40), m));
+    const rAt = y => { for (let i = 1; i < prof.length; i++) if (y <= prof[i][1]) { const [x0, y0] = prof[i - 1], [x1, y1] = prof[i]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0); } return 0; };
+    const seedM = std('#efd9a0', { ei: 0.6 }), sg = new THREE.SphereGeometry(0.016, 6, 4);
+    for (let i = 0; i < 70; i++) { const y = -0.4 + i / 70 * 0.66, a = i * 2.39996; const r = rAt(y) + 0.004; const s = new THREE.Mesh(sg, seedM); s.scale.y = 1.6; s.position.set(Math.cos(a) * r, y, Math.sin(a) * r); g.add(s); }
+    const leaf = std('#a3b596', { ei: 0.35, side: THREE.DoubleSide });
+    for (let i = 0; i < 6; i++) { const a = i * TAU / 6, l = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.26, 4), leaf); l.position.set(Math.cos(a) * 0.12, 0.31, Math.sin(a) * 0.12); l.rotation.set(Math.sin(a) * 1.75, 0, -Math.cos(a) * 1.75); l.scale.z = 0.3; g.add(l); }
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.14, 8), leaf); st.position.y = 0.39; g.add(st);
+    return { obj: g, tint: [m] };
+  } },
+  acorn: { name: 'Acorn', icon: '🌰', color: '#c99a6b', build(c) {
+    const g = new THREE.Group(); const m = phys(c, { ei: 0.3, irid: 0.15, coat: 0.8, rough: 0.3 });
+    const nut = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 20), m); nut.scale.y = 1.3; nut.position.y = -0.1; g.add(nut);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 12), m); tip.rotation.x = Math.PI; tip.position.y = -0.52; g.add(tip);
+    const capM = std('#8c6b52', { ei: 0.2, rough: 0.9, flat: true });
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 8, 0, TAU, 0, Math.PI / 2), capM); cap.scale.y = 0.62; cap.position.y = 0.1; g.add(cap);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 8, 40), capM); rim.rotation.x = Math.PI / 2; rim.position.y = 0.1; g.add(rim);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.18, 8), capM); st.position.set(0.02, 0.38, 0); st.rotation.z = -0.3; g.add(st);
+    return { obj: g, tint: [m] };
+  } },
+  cloud: { name: 'Cloud', icon: '☁️', color: '#efe4d4', build(c) {
+    const g = new THREE.Group(); const m = std(c, { ei: 0.45, rough: 0.8 });
+    for (const [x, y, z, r] of [[0, 0.08, 0, 0.3], [0.3, -0.02, 0.02, 0.23], [-0.3, -0.03, 0, 0.22], [0.14, 0.2, -0.05, 0.2], [-0.15, 0.17, 0.05, 0.19], [0.5, -0.08, 0, 0.14], [-0.5, -0.09, 0, 0.13], [0, -0.07, 0.15, 0.2]]) {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), m); s.position.set(x, y, z); g.add(s);
+    }
+    return { obj: g, tint: [m] };
+  } },
+  ladybug: { name: 'Ladybug', icon: '🐞', color: '#c97d6c', build(c) {
+    const g = new THREE.Group(); const m = phys(c, { ei: 0.4, irid: 0.2, coat: 1, rough: 0.2 }); const dark = std('#3a3128', { ei: 0.25 });
+    for (const s of [1, -1]) { // two wing cases, slightly parted
+      const w = new THREE.Mesh(new THREE.SphereGeometry(0.36, 32, 16, s > 0 ? 0 : Math.PI, Math.PI, 0, Math.PI / 2), m);
+      w.rotation.y = -Math.PI / 2; w.position.x = 0.012 * s; w.scale.set(1, 0.75, 1.15); g.add(w);
+    }
+    const spot = new THREE.SphereGeometry(0.055, 12, 8);
+    for (const [x, z] of [[0.15, 0.18], [-0.15, 0.18], [0.2, -0.1], [-0.2, -0.1], [0.1, -0.28], [-0.1, -0.28], [0, 0.05]]) {
+      const y = Math.sqrt(Math.max(0, 1 - (x / 0.36) ** 2 - (z / 0.41) ** 2)) * 0.27; const d = new THREE.Mesh(spot, dark); d.position.set(x, y, z); d.scale.y = 0.4; g.add(d);
+    }
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), dark); head.position.set(0, 0.03, 0.42); g.add(head);
+    const eye = std('#f3ece0', { ei: 0.6 });
+    for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), eye); e.position.set(0.07 * s, 0.1, 0.54); g.add(e); }
+    g.rotation.x = 0.5; g.position.y = -0.05;
+    const w = new THREE.Group(); w.add(g); return { obj: w, tint: [m] };
   } },
 
   /* ----- hidden charms: only made by combining two others ----- */
@@ -1366,6 +1456,53 @@ const CHARMS = {
     g.rotation.x = 0.3; g.position.y = 0.15;
     const w = new THREE.Group(); w.add(g); return { obj: w, tint: [m] };
   } },
+  merkaba: { name: 'Star tetrahedron', icon: '✡️', color: '#e3c27a', secret: true, build(c) {
+    // a tetrahedron and its upside-down twin; their overlap is an octahedron
+    const g = new THREE.Group(); const a = platonic(new THREE.TetrahedronGeometry(0.62, 0), c), b = platonic(new THREE.TetrahedronGeometry(0.62, 0), '#a9bccb');
+    b.obj.rotation.z = Math.PI / 2; g.add(a.obj, b.obj);
+    g.quaternion.setFromUnitVectors(V(1, 1, 1).normalize(), V(0, 1, 0));
+    const w = new THREE.Group(); w.add(g); return { obj: w, tint: a.tint };
+  } },
+  storm: { name: 'Storm cloud', icon: '⛈️', color: '#9a929c', secret: true, build(c) {
+    const cl = CHARMS.cloud.build(c); const g = cl.obj;
+    const bolt = new THREE.Shape(); [[0.02, 0], [-0.1, -0.28], [0, -0.28], [-0.08, -0.6], [0.14, -0.2], [0.04, -0.2], [0.12, 0]].forEach(([x, y], i) => i ? bolt.lineTo(x, y) : bolt.moveTo(x, y));
+    const bm = new THREE.MeshBasicMaterial({ color: '#f3dfa0', transparent: true });
+    const b = new THREE.Mesh(new THREE.ExtrudeGeometry(bolt, { depth: 0.03, bevelEnabled: false }), bm); b.position.set(0.05, -0.12, 0.05); g.add(b);
+    const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#f3dfa0', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    flash.scale.setScalar(1.6); g.add(flash);
+    const seed = Math.random() * 10;
+    return { obj: g, tint: cl.tint, update(t) {
+      const p = (t + seed) % 3.2, on = p < 0.12 || (p > 0.22 && p < 0.3);
+      bm.opacity = on ? 1 : 0.12; flash.material.opacity = on ? 0.7 : 0;
+    } };
+  } },
+  oak: { name: 'Oak tree', icon: '🌳', color: '#a3b596', secret: true, build(c) {
+    const g = new THREE.Group(); const bark = std('#8c6b52', { ei: 0.2, rough: 0.8 });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.6, 12), bark); trunk.position.y = -0.3; g.add(trunk);
+    for (const s of [1, -1]) { const br = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.32, 8), bark); br.position.set(0.1 * s, -0.02, 0); br.rotation.z = -0.7 * s; g.add(br); }
+    const m = std(c, { ei: 0.4, rough: 0.8, flat: true });
+    for (const [x, y, z, r] of [[0, 0.25, 0, 0.3], [0.26, 0.12, 0.05, 0.22], [-0.27, 0.13, -0.03, 0.22], [0.1, 0.42, -0.08, 0.2], [-0.12, 0.38, 0.1, 0.19], [0, 0.12, 0.22, 0.2], [0, 0.1, -0.22, 0.2]]) {
+      const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m); s.position.set(x, y, z); g.add(s);
+    }
+    const nut = std('#c99a6b', { ei: 0.5 });
+    for (const [x, y, z] of [[0.22, 0.0, 0.2], [-0.2, 0.04, 0.2], [0.05, 0.05, 0.36]]) { const a = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), nut); a.scale.y = 1.3; a.position.set(x, y, z); g.add(a); }
+    return { obj: g, tint: [m] };
+  } },
+  wormhole: { name: 'Wormhole', icon: '🌀', color: '#ab9fc0', secret: true, spin: false, build(c) {
+    // a catenoid, r = a·cosh(y/a): the classic picture of a throat joining two flat sheets of space
+    const g = new THREE.Group(); const a = 0.14, Y = a * Math.acosh(0.78 / a); const P = [];
+    const rr = y => a * Math.cosh(y / a);
+    for (let j = 0; j <= 12; j++) { const y = -Y + 2 * Y * j / 12, r = rr(y); for (let i = 0; i < 48; i++) { const t0 = i / 48 * TAU, t1 = (i + 1) / 48 * TAU; P.push(r * Math.cos(t0), y, r * Math.sin(t0), r * Math.cos(t1), y, r * Math.sin(t1)); } }
+    for (let i = 0; i < 24; i++) { const t = i / 24 * TAU; for (let j = 0; j < 30; j++) { const y0 = -Y + 2 * Y * j / 30, y1 = -Y + 2 * Y * (j + 1) / 30; P.push(rr(y0) * Math.cos(t), y0, rr(y0) * Math.sin(t), rr(y1) * Math.cos(t), y1, rr(y1) * Math.sin(t)); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    const lm = new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.8 }); const mesh = new THREE.LineSegments(geo, lm); g.add(mesh);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#efe4d4', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.setScalar(0.45); g.add(glow);
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 2 * Y, 12), new THREE.MeshBasicMaterial({ visible: false })));
+    g.rotation.x = 0.35;
+    const w = new THREE.Group(); w.add(g);
+    return { obj: w, tint: [lm], update(t) { mesh.rotation.y = t * 0.4; glow.material.opacity = 0.6 + 0.3 * Math.sin(t * 3); } };
+  } },
 };
 const STICKERS = [
   '🦄', '🍄', '🌸', '🐚', '🧁', '🎀', '💅', '🦋', '🍓', '💎', '🪐', '🌈', '🐱', '👑', '🍰', '🌙', '⭐', '🧚', '🐉', '🦢', '🍒', '🫶', '💄', '🪩',
@@ -1481,6 +1618,9 @@ const RECIPES = [
   ['pearl', 'pearl', 'necklace'], ['gem', 'donut', 'ring'], ['star', 'bubble', 'snowflake'], ['sundae', 'star', 'cake'],
   ['moon', 'moon', 'fullmoon'], ['shell', 'flower', 'sunflower'], ['knot', 'knot', 'dna'], ['heart', 'flower', 'rose'],
   ['galaxy', 'galaxy', 'blackhole'], ['comet', 'planet', 'solarsystem'], ['snowflake', 'bubble', 'snowglobe'],
+  ['tetra', 'tetra', 'merkaba'], ['cloud', 'cloud', 'storm'], ['acorn', 'cloud', 'oak'], ['hyperboloid', 'blackhole', 'wormhole'],
+  ['cube', 'cube', 'tesseract'], ['tetra', 'crystal', 'sierpinski'], ['strawberry', 'icecream', 'sundae'], ['ladybug', 'flower', 'butterfly'],
+  ['hourglass', 'galaxy', 'blackhole'], ['strawberry', 'heart', 'rose'], ['cloud', 'star', 'snowflake'],
 ];
 const recipeKey = (a, b) => [a, b].sort().join('+');
 const RECIPE_MAP = new Map(RECIPES.map(([a, b, r]) => [recipeKey(a, b), { a, b, r }]));
