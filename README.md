@@ -26,6 +26,8 @@ A small 3D world for showing math on a wall. Drag fairies, mushrooms, Möbius st
 
 **Save scenes.** Save the whole arrangement (charms, motions, space, sky, palette, plot, camera angle, spotlight) and load it later. Four starter scenes are included.
 
+**Hear it.** Soft chimes, all synthesized in the browser with no audio files. Each charm has its own note when it appears, and new discoveries get a little fanfare. Combining makes a whoosh, a pair that won't mix gives a bonk, and the Scale Lab ticks once for every power of ten as you zoom. Every note comes from one pentatonic scale, so sounds never clash. Press `M` or use the **Sound** switch to mute. The sound starts after your first click, because browsers block audio until then.
+
 **Change the mood.** Thirteen skies (void, stardust, nebula, constellations, synthwave floor, glitter snowfall, bubbles, aurora, fireflies, the Milky Way, a celestial sphere with right ascension, declination and the ecliptic, falling equations, and drifting petals) and ten palettes (Clay, Moss, Dune, Petal, Tide, Ember, Dusk, Orchard, Moonstone, and Chalk, a brighter pastel set for washed-out projectors).
 
 ## Controls
@@ -46,6 +48,7 @@ A small 3D world for showing math on a wall. Drag fairies, mushrooms, Möbius st
 | Switch coordinate system | `1` to `5` |
 | Hide all controls | `H` |
 | Fullscreen | `F` |
+| Mute or unmute sound | `M` |
 
 ## Projector tips
 
