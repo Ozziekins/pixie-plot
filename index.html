@@ -356,7 +356,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const M2T = (x, y, z) => new THREE.Vector3(x, z, -y);
 const toMath = v => ({ x: v.x, y: -v.z, z: v.y });
 const TAU = Math.PI * 2;
-const STORE_KEY = 'pixieplot.v1';
+const STORE_KEY = 'pixieplot.v2';
 
 /* ---------------- themes ---------------- */
 const THEMES = {
@@ -369,8 +369,8 @@ const T = () => THEMES[state.theme];
 
 /* ---------------- state ---------------- */
 const state = {
-  system: 'cartesian', bg: 'stardust', theme: 'clay',
-  guides: true, labels: true, measure: false, lift: false, snap: false, dreamy: false, mirror: false, glow: 1, spotlight: false,
+  system: 'frame', bg: 'synthwave', theme: 'petal',
+  guides: true, labels: true, measure: false, lift: false, snap: false, dreamy: false, mirror: false, glow: 0.35, spotlight: false,
   mode: 'world', tab: 'inspect', selected: null,
 };
 let saved = null;
@@ -1180,7 +1180,7 @@ function gradientColor(t, out) {
   const th = T(); const a = new THREE.Color(th.x), b = new THREE.Color(th.z), c = new THREE.Color(th.y);
   return t < 0.5 ? out.copy(a).lerp(b, t * 2) : out.copy(b).lerp(c, (t - 0.5) * 2);
 }
-function clearPlot() { for (const o of [...plotGroup.children]) { plotGroup.remove(o); disposeGroup(o); } plot = null; $$('#surfChips .chip, #curveChips .chip').forEach(c => c.classList.remove('on')); updateCaption(); }
+function clearPlot() { for (const o of [...plotGroup.children]) { plotGroup.remove(o); disposeGroup(o); } plot = null; $$('#surfChips .chip, #curveChips .chip').forEach(c => c.classList.remove('on')); updateCaption(); save(); }
 function plotSurface(fn, info) {
   clearPlot();
   const N = 56, E = 5, NV = (N + 1) * (N + 1);
@@ -1270,7 +1270,7 @@ const PLOTS = {
 function runPlot(key) {
   const p = PLOTS[key];
   if (p.type === 'surface') plotSurface(p.fn, p); else plotCurve(curvePoints(key), p);
-  plot.key = key;
+  plot.key = key; save();
   $$('#surfChips .chip, #curveChips .chip').forEach(c => c.classList.toggle('on', c.dataset.plot === key));
   updateCaption();
 }
@@ -1564,6 +1564,7 @@ function save() {
       settings: Object.fromEntries(['system', 'bg', 'theme', 'guides', 'labels', 'snap', 'dreamy', 'mirror', 'glow'].map(k => [k, state[k]])),
       customItems: ITEMS.filter(i => i.custom).map(({ name, emoji, size, note }) => ({ name, emoji, size, note })),
       charms: charmSpecs(400000),
+      plot: plot ? (plot.info.custom ? { custom: plot.info.custom } : { key: plot.key }) : null,
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* storage unavailable */ }
   }, 400);
@@ -1862,6 +1863,7 @@ function plotCustom(expr) {
     if (!ok) throw new Error('That formula does not give a number anywhere on the grid.');
   } catch (ex) { return ex.message.includes('not defined') ? `${ex.message}. Use x, y, t, r and the functions listed below.` : ex.message; }
   plotSurface(fn, { name: 'Your surface', eq: 'z = ' + expr, anim: /\bt\b/.test(expr), custom: expr });
+  save();
   return '';
 }
 $('#customForm').onsubmit = e => {
@@ -1963,16 +1965,10 @@ applyTheme();
 setTog('guides', state.guides); setTog('labels', state.labels); setTog('snap', state.snap); setTog('dreamy', state.dreamy); setTog('mirror', state.mirror);
 $('#glow').value = state.glow; bloom.strength = 0.55 * state.glow;
 setPairSprites();
-const startCharms = Array.isArray(saved?.charms) ? saved.charms : [
-  { kind: 'fairy', base: [3.2, 2.6, -1.2] },
-  { kind: 'heart', base: [2, 2.2, 2.4] },
-  { kind: 'crystal', base: [-3, 1.8, -2.4] },
-  { kind: 'mushroom', base: [-2.2, 0.6, 3], motion: 'still', spin: false },
-  { kind: 'mobius', base: [0, 3.8, -3.6], motion: 'still' },
-  { kind: 'bow', base: [4.2, 1.1, 3.4], motion: 'orbit' },
-  { kind: 'sticker', emoji: '🦄', base: [-4.6, 1.2, 0.6] },
-];
-for (const s of startCharms) spawn(s, { quiet: true, noSave: true });
+for (const s of Array.isArray(saved?.charms) ? saved.charms : []) spawn(s, { quiet: true, noSave: true });
+const startPlot = saved && 'plot' in saved ? saved.plot : { key: 'ripple' };
+if (startPlot?.key && PLOTS[startPlot.key]) runPlot(startPlot.key);
+else if (startPlot?.custom) { $('#customFn').value = startPlot.custom; plotCustom(startPlot.custom); }
 select(charms.find(c => c.userData.kind === 'heart') || charms[0] || null);
 layout();
 initScenes();
