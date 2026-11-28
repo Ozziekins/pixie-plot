@@ -1187,6 +1187,177 @@ const CHARMS = {
     cr.obj.scale.setScalar(0.22); cr.obj.position.set(0, 0.43, 0); f.obj.add(cr.obj);
     return { obj: f.obj, tint: f.tint, update: f.update };
   } },
+  tesseract: { name: 'Tesseract', icon: '🧊', color: '#a9bccb', secret: true, spin: false, build(c) {
+    // a 4D hypercube, rotating in the xw and yz planes, projected into 3D
+    const g = new THREE.Group(); const P = []; const E = [];
+    for (let i = 0; i < 16; i++) P.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
+    for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) { const j = i ^ (1 << b); if (j > i) E.push(i, j); }
+    const pos = new Float32Array(E.length * 3); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const lm = new THREE.LineBasicMaterial({ color: c }); g.add(new THREE.LineSegments(geo, lm));
+    const dm = std(c, { ei: 0.8 }); const dg = new THREE.SphereGeometry(0.035, 10, 8);
+    const dots = P.map(() => { const m = new THREE.Mesh(dg, dm); g.add(m); return m; });
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 8), new THREE.MeshBasicMaterial({ visible: false })));
+    const q = [];
+    const update = t => {
+      const a = t * 0.55, b = t * 0.31, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+      P.forEach(([x, y, z, w], i) => {
+        const x1 = x * ca - w * sa, w1 = x * sa + w * ca, y1 = y * cb - z * sb, z1 = y * sb + z * cb, k = 0.6 / (2.6 - w1);
+        q[i] = [x1 * k, y1 * k, z1 * k]; dots[i].position.set(q[i][0], q[i][1], q[i][2]);
+      });
+      for (let e = 0; e < E.length; e++) pos.set(q[E[e]], e * 3);
+      geo.attributes.position.needsUpdate = true; geo.computeBoundingSphere();
+    };
+    update(0); return { obj: g, tint: [lm, dm], update };
+  } },
+  sierpinski: { name: 'Sierpiński pyramid', icon: '🔺', color: '#d8a59c', secret: true, build(c) {
+    const g = new THREE.Group(); const m = phys(c, { flat: true, irid: 1, ei: 0.3 });
+    const geo = new THREE.TetrahedronGeometry(Math.sqrt(3), 0); const corners = [V(1, 1, 1), V(-1, -1, 1), V(-1, 1, -1), V(1, -1, -1)];
+    const rec = (p, s, l) => {
+      if (!l) { const t = new THREE.Mesh(geo, m); t.position.copy(p); t.scale.setScalar(s); g.add(t); return; }
+      for (const v of corners) rec(p.clone().addScaledVector(v, s / 2), s / 2, l - 1);
+    };
+    rec(V(0, 0, 0), 0.36, 3);
+    g.quaternion.setFromUnitVectors(V(1, 1, 1).normalize(), V(0, 1, 0)); g.position.y = 0.1;
+    const w = new THREE.Group(); w.add(g); return { obj: w, tint: [m] };
+  } },
+  blackhole: { name: 'Black hole', icon: '🕳️', color: '#e3c27a', secret: true, spin: false, build(c) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 40, 24), new THREE.MeshBasicMaterial({ color: '#000000' })));
+    const disk = pointCloud(900, (v) => {
+      const r = 0.34 + Math.pow(Math.random(), 1.8) * 0.5, a = Math.random() * TAU;
+      v.set(r * Math.cos(a), rand(-0.015, 0.015), r * Math.sin(a));
+    }, [c, '#efe4d4', '#d4977a'], 0.1, 0.35, 0, 0.3, { value: 1 });
+    g.add(disk);
+    const rm = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+    const photon = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.012, 8, 80), rm); g.add(photon);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.012, 8, 80), rm); halo.rotation.x = Math.PI / 2; g.add(halo);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 8), new THREE.MeshBasicMaterial({ visible: false })));
+    g.rotation.x = 0.28;
+    const w = new THREE.Group(); w.add(g);
+    return { obj: w, tint: [rm], update(t) { disk.rotation.y = -t * 1.4; photon.lookAt(camera.position); } };
+  } },
+  solarsystem: { name: 'Solar system', icon: '☀️', color: '#e3c27a', secret: true, spin: false, build(c) {
+    const g = new THREE.Group(); const sm = std(c, { ei: 1 });
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 32, 20), sm));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.setScalar(0.7); g.add(glow);
+    const om = new THREE.LineBasicMaterial({ color: '#8d7f86', transparent: true, opacity: 0.6 });
+    const pivots = [[0.34, 0.035, '#d4977a'], [0.55, 0.055, '#a9bccb'], [0.82, 0.075, '#b9a58c']].map(([r, s, col]) => {
+      const pts = []; for (let i = 0; i <= 64; i++) pts.push(V(Math.cos(i / 64 * TAU) * r, 0, Math.sin(i / 64 * TAU) * r));
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), om));
+      const p = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(s, 20, 14), std(col, { ei: 0.5 })); b.position.x = r; p.add(b); g.add(p);
+      return { p, w: 1.2 / Math.pow(r / 0.34, 1.5), a0: Math.random() * TAU }; // Kepler: period ∝ r^1.5
+    });
+    g.rotation.x = 0.35;
+    const w = new THREE.Group(); w.add(g);
+    return { obj: w, tint: [sm, glow.material], update(t) { for (const o of pivots) o.p.rotation.y = o.a0 + t * o.w; } };
+  } },
+  necklace: { name: 'Pearl necklace', icon: '📿', color: '#f3ece0', secret: true, build(c) {
+    const g = new THREE.Group(); const m = phys(c, { irid: 1, coat: 1, rough: 0.1, ei: 0.35 }); const pg = new THREE.SphereGeometry(0.065, 20, 14);
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26 * TAU, p = new THREE.Mesh(pg, m);
+      p.position.set(Math.sin(a) * 0.5, 0.2 + Math.cos(a) * 0.38 - 0.18 * (1 - Math.cos(a)), Math.cos(a) * 0.12); g.add(p);
+    }
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.12, 28, 18), m); drop.scale.y = 1.25; drop.position.set(0, -0.48, 0); g.add(drop);
+    return { obj: g, tint: [m] };
+  } },
+  ring: { name: 'Diamond ring', icon: '💍', color: '#a9bccb', secret: true, build(c) {
+    const g = new THREE.Group(); const gold = std('#e3c27a', { ei: 0.35, metal: 0.8, rough: 0.25 });
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.055, 16, 64), gold); band.position.y = -0.15; g.add(band);
+    const gem = CHARMS.gem.build(c); gem.obj.scale.setScalar(0.42); gem.obj.position.y = 0.38; g.add(gem.obj);
+    const prong = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.12, 12), gold); prong.position.y = 0.2; g.add(prong);
+    return { obj: g, tint: gem.tint };
+  } },
+  snowflake: { name: 'Snowflake', icon: '❄️', color: '#d6e0e4', secret: true, build(c) {
+    const g = new THREE.Group(); const m = phys(c, { flat: true, irid: 1, ei: 0.45 });
+    const arm = new THREE.BoxGeometry(0.045, 0.62, 0.04), twig = new THREE.BoxGeometry(0.035, 0.2, 0.035);
+    for (let i = 0; i < 6; i++) {
+      const s = new THREE.Group(); s.rotation.z = i * TAU / 6; g.add(s);
+      const a = new THREE.Mesh(arm, m); a.position.y = 0.31; s.add(a);
+      for (const [y, len] of [[0.3, 1], [0.48, 0.65]]) for (const k of [-1, 1]) {
+        const b = new THREE.Mesh(twig, m); b.scale.y = len; b.rotation.z = k * Math.PI / 3; b.position.set(-k * 0.085 * len, y + 0.05 * len, 0); s.add(b);
+      }
+    }
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 6).rotateX(Math.PI / 2), m));
+    return { obj: g, tint: [m] };
+  } },
+  cake: { name: 'Birthday cake', icon: '🎂', color: '#d8a59c', secret: true, build(c) {
+    const g = new THREE.Group(); const sponge = std('#efe4d4', { ei: 0.3, rough: 0.7 }); const frost = phys(c, { ei: 0.35, irid: 0.3 });
+    for (const [r, h, y] of [[0.5, 0.32, -0.32], [0.34, 0.26, -0.03]]) {
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 40), sponge); t.position.y = y; g.add(t);
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.015, r + 0.015, 0.06, 40), frost); f.position.y = y + h / 2; g.add(f);
+      const drip = new THREE.Mesh(new THREE.TorusGeometry(r, 0.03, 8, 40), frost); drip.rotation.x = Math.PI / 2; drip.position.y = y + h / 2 - 0.04; g.add(drip);
+    }
+    const flames = [];
+    for (let i = 0; i < 3; i++) {
+      const a = i * TAU / 3 + 0.5, x = Math.cos(a) * 0.17, z = Math.sin(a) * 0.17;
+      const cd = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.2, 10), std(['#a9bccb', '#a3b596', '#e3c27a'][i], { ei: 0.4 })); cd.position.set(x, 0.23, z); g.add(cd);
+      const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#efc27a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      fl.position.set(x, 0.38, z); fl.scale.set(0.14, 0.2, 1); g.add(fl); flames.push(fl);
+    }
+    const seed = Math.random() * 10;
+    return { obj: g, tint: [frost], update(t) { flames.forEach((f, i) => { const k = 0.8 + 0.2 * Math.sin((t + seed) * 13 + i * 2) + 0.1 * Math.sin((t + seed) * 31 + i); f.scale.set(0.14 * k, 0.21 * k, 1); }); } };
+  } },
+  fullmoon: { name: 'Full moon', icon: '🌕', color: '#efe0b4', secret: true, build(c) {
+    const g = new THREE.Group(); const m = std(c, { ei: 0.6, rough: 0.9 }); const dark = std('#c8b98f', { ei: 0.4, rough: 0.95 });
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 48, 32), m));
+    for (const [x, y, z, r] of [[0.2, 0.25, 0.4, 0.13], [-0.25, -0.1, 0.42, 0.1], [0.05, -0.3, 0.4, 0.08], [-0.1, 0.32, 0.37, 0.06], [0.38, -0.12, 0.3, 0.07], [-0.4, 0.15, 0.25, 0.09], [0.1, 0.05, -0.49, 0.12]]) {
+      const cr = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 12), dark); cr.position.copy(V(x, y, z).normalize().multiplyScalar(0.5 - r * 0.45)); cr.scale.setScalar(1); g.add(cr);
+    }
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.setScalar(1.6); g.add(glow);
+    return { obj: g, tint: [m, glow.material] };
+  } },
+  sunflower: { name: 'Sunflower', icon: '🌻', color: '#e2c299', secret: true, build(c) {
+    // seeds sit on the golden angle (137.5°); count the spirals and you get Fibonacci numbers
+    const g = new THREE.Group(); const N = 200, GA = Math.PI * (3 - Math.sqrt(5));
+    const seeds = new THREE.InstancedMesh(new THREE.SphereGeometry(0.022, 8, 6), std('#ffffff', { ei: 0.3, rough: 0.8 }), N);
+    const mtx = new THREE.Matrix4(), col = new THREE.Color(), A = new THREE.Color('#6b5240'), B = new THREE.Color('#b48b6a');
+    for (let i = 0; i < N; i++) {
+      const r = 0.031 * Math.sqrt(i + 0.5), a = i * GA;
+      mtx.makeTranslation(Math.cos(a) * r, Math.sin(a) * r, 0.02 + 0.03 * (1 - r / 0.45)); seeds.setMatrixAt(i, mtx);
+      seeds.setColorAt(i, col.copy(A).lerp(B, i / N));
+    }
+    g.add(seeds);
+    g.add(new THREE.Mesh(new THREE.CircleGeometry(0.46, 40), std('#5a4434', { ei: 0.2, side: THREE.DoubleSide })));
+    const m = phys(c, { ei: 0.4, irid: 0.3, side: THREE.DoubleSide });
+    for (let i = 0; i < 21; i++) {
+      const a = i * TAU / 21 + (i % 2) * 0.08, p = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 10), m);
+      p.scale.set(0.42, 1, 0.12); const r = 0.55 + (i % 2) * 0.03;
+      p.position.set(Math.cos(a) * r, Math.sin(a) * r, -0.01 - (i % 2) * 0.02); p.rotation.z = a - Math.PI / 2; g.add(p);
+    }
+    g.scale.setScalar(0.92);
+    return { obj: g, tint: [m] };
+  } },
+  dna: { name: 'Double helix', icon: '🧬', color: '#a9bccb', secret: true, build(c) {
+    const g = new THREE.Group(); const m1 = phys(c, { ei: 0.4, irid: 0.5 }); const m2 = phys('#d8a59c', { ei: 0.4, irid: 0.5 });
+    const H = 1.3, R = 0.24, turns = 2;
+    const strand = off => new THREE.CatmullRomCurve3(Array.from({ length: 49 }, (_, i) => { const u = i / 48, a = u * turns * TAU + off; return V(Math.cos(a) * R, (u - 0.5) * H, Math.sin(a) * R); }));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(strand(0), 160, 0.035, 10), m1), new THREE.Mesh(new THREE.TubeGeometry(strand(Math.PI), 160, 0.035, 10), m2));
+    const bases = ['#a3b596', '#e3c27a', '#c4b4cf', '#d4977a'].map(x => std(x, { ei: 0.45 }));
+    for (let i = 1; i < 20; i++) {
+      const u = i / 20, a = u * turns * TAU, y = (u - 0.5) * H;
+      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, R * 2, 8), bases[i % 4]);
+      r.position.y = y; r.rotation.z = Math.PI / 2; r.rotation.y = -a; g.add(r);
+    }
+    return { obj: g, tint: [m1] };
+  } },
+  rose: { name: 'Rose', icon: '🌹', color: '#c97d6c', secret: true, build(c) {
+    const g = new THREE.Group(); const m = phys(c, { ei: 0.35, irid: 0.3, sheen: 1, rough: 0.4, side: THREE.DoubleSide });
+    const GA = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < 24; i++) {
+      const k = i / 23, size = 0.1 + 0.2 * k;
+      const petal = new THREE.Mesh(new THREE.SphereGeometry(size, 20, 12, -0.9, 1.8, 0.2, 1.5), m);
+      const piv = new THREE.Group(); piv.rotation.y = i * GA; piv.add(petal);
+      petal.position.set(0, 0.08 * (1 - k), 0); petal.rotation.x = -0.1 - 1.15 * k * k; petal.position.z = 0.01 + 0.07 * k;
+      g.add(piv);
+    }
+    const leaf = std('#a3b596', { ei: 0.3, side: THREE.DoubleSide });
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.6, 8), leaf); stem.position.y = -0.4; g.add(stem);
+    for (const s of [1, -1]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 8), leaf); l.scale.set(1, 0.18, 0.5); l.position.set(0.1 * s, -0.42 - 0.06 * s, 0); l.rotation.z = 0.5 * s; g.add(l); }
+    g.position.y = 0.12;
+    const w = new THREE.Group(); w.add(g); return { obj: w, tint: [m] };
+  } },
 };
 const STICKERS = ['🦄', '🍄', '🌸', '🐚', '🧁', '🎀', '💅', '🦋', '🍓', '💎', '🪐', '🌈', '🐱', '👑', '🍰', '🌙', '⭐', '🧚', '🐉', '🦢', '🍒', '🫶', '💄', '🪩'];
 function buildSticker(e) {
@@ -1291,6 +1462,10 @@ const RECIPES = [
   ['mushroom', 'mushroom', 'fairyring'], ['heart', 'gem', 'heartgem'], ['bubble', 'fairy', 'snowglobe'], ['flower', 'flower', 'bouquet'],
   ['donut', 'icecream', 'sundae'], ['crown', 'fairy', 'queen'], ['fairy', 'flower', 'butterfly'], ['moon', 'mushroom', 'fairy'],
   ['rainbow', 'crystal', 'gem'], ['heart', 'heart', 'bow'],
+  ['klein', 'dodeca', 'tesseract'], ['crystal', 'crystal', 'sierpinski'], ['galaxy', 'comet', 'blackhole'], ['planet', 'planet', 'solarsystem'],
+  ['pearl', 'pearl', 'necklace'], ['gem', 'donut', 'ring'], ['star', 'bubble', 'snowflake'], ['sundae', 'star', 'cake'],
+  ['moon', 'moon', 'fullmoon'], ['shell', 'flower', 'sunflower'], ['knot', 'knot', 'dna'], ['heart', 'flower', 'rose'],
+  ['galaxy', 'galaxy', 'blackhole'], ['comet', 'planet', 'solarsystem'], ['snowflake', 'bubble', 'snowglobe'],
 ];
 const recipeKey = (a, b) => [a, b].sort().join('+');
 const RECIPE_MAP = new Map(RECIPES.map(([a, b, r]) => [recipeKey(a, b), { a, b, r }]));
@@ -2379,7 +2554,9 @@ function renderDiscoveries() {
     } else {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tile locked'; b.title = 'Click for a hint';
       b.append(Object.assign(document.createElement('span'), { className: 'q', textContent: '?' }), Object.assign(document.createElement('span'), { textContent: 'Undiscovered' }));
-      b.onclick = () => toast(`Hint: one ingredient is the ${CHARMS[rec[0]].name.toLowerCase()}.`);
+      const known = k2 => !CHARMS[k2].secret || discovered.has(k2);
+      const ing = known(rec[0]) ? rec[0] : known(rec[1]) ? rec[1] : rec[0];
+      b.onclick = () => toast(known(ing) ? `Hint: one ingredient is the ${CHARMS[ing].name.toLowerCase()}.` : `Hint: you'll need to discover the ${CHARMS[ing].name.toLowerCase()} first.`);
       box.append(b);
     }
   }
