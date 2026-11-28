@@ -1367,7 +1367,14 @@ const CHARMS = {
     const w = new THREE.Group(); w.add(g); return { obj: w, tint: [m] };
   } },
 };
-const STICKERS = ['🦄', '🍄', '🌸', '🐚', '🧁', '🎀', '💅', '🦋', '🍓', '💎', '🪐', '🌈', '🐱', '👑', '🍰', '🌙', '⭐', '🧚', '🐉', '🦢', '🍒', '🫶', '💄', '🪩'];
+const STICKERS = [
+  '🦄', '🍄', '🌸', '🐚', '🧁', '🎀', '💅', '🦋', '🍓', '💎', '🪐', '🌈', '🐱', '👑', '🍰', '🌙', '⭐', '🧚', '🐉', '🦢', '🍒', '🫶', '💄', '🪩',
+  '🌷', '🌻', '🪷', '🍀', '🌿', '🪸', '🌵', '🍁', // garden
+  '🐝', '🐞', '🐌', '🦔', '🐇', '🦊', '🐸', '🐢', '🐙', '🦩', '🪼', '🦉', // critters
+  '🍑', '🍋', '🫐', '🍪', '🍡', '🧋', '🫖', '🍩', // treats
+  '🔭', '🔬', '🧬', '🧭', '📐', '🧮', '🧠', '💡', // lab bench
+  '✨', '☁️', '⚡', '❄️', '🔮', '🎈', '💌', '🪞', // sky and magic
+];
 function buildSticker(e) {
   const m = new THREE.SpriteMaterial({ map: emojiTexture(e), transparent: true, alphaTest: 0.08 });
   const s = new THREE.Sprite(m); s.scale.setScalar(1.15); return { obj: s, tint: [m] };

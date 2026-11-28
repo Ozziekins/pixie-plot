@@ -6,7 +6,7 @@ A small 3D world for showing math on a wall. Drag fairies, mushrooms, Möbius st
 
 ## What you can do
 
-**Place things in space.** Drag a charm from the left-hand shelf into the scene, or click it to drop it near the origin. There are 19 built-in 3D charms (fairy, butterfly, heart, bow, crystal, gem, moon, planet, mushroom, seashell, torus knot, Möbius strip, icosahedron, and more) and 24 emoji stickers. You can also drop your own PNG or JPG straight onto the stage.
+**Place things in space.** Drag a charm from the left-hand shelf into the scene, or click it to drop it near the origin. There are 19 built-in 3D charms (fairy, butterfly, heart, bow, crystal, gem, moon, planet, mushroom, seashell, torus knot, Möbius strip, icosahedron, and more) and 68 emoji stickers (critters, garden, treats, a little lab bench, sky and magic). You can also drop your own PNG or JPG straight onto the stage.
 
 **Combine charms.** Drag one charm onto another and they swirl together into something new. Two Möbius strips make a Klein bottle, a star and a planet make a galaxy, a mushroom by moonlight summons a fairy. Some creations combine again: a Klein bottle and a dodecahedron fold into a spinning 4D tesseract, and a galaxy swallowed by a comet becomes a black hole. There are 26 hidden creations to find, including a Sierpiński pyramid, a Kepler-paced solar system, a golden-angle sunflower and a double helix. Found ones join the Discoveries shelf, and clicking an undiscovered slot gives you a hint.
 
