@@ -2,7 +2,7 @@
 
 A small 3D world for showing math on a wall. Drag fairies, mushrooms, Möbius strips and other charms into a coordinate system, and watch their coordinates, distances and orbits drawn out as you move them. It's built to look good through a projector: a black background, soft earthy colors and a gentle glow.
 
-**Live:** https://ozziekins.github.io/pixie-plot/
+**Live:** [ozziekins.github.io/pixie-plot](https://ozziekins.github.io/pixie-plot/)
 
 ## What you can do
 
