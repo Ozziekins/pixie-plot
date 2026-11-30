@@ -2866,7 +2866,7 @@ function updateSpotlight(dt) {
 /* ---------------- saved scenes ---------------- */
 const SCENES_KEY = 'pixieplot.scenes.v1';
 const SCENE_SETTINGS = ['system', 'bg', 'theme', 'guides', 'labels', 'dreamy'];
-const scenesStore = { backend: 'pending', db: null, canSave: true, list: [] };
+const scenesStore = { backend: 'pending', canSave: true, list: [] };
 let camTween = null;
 function flyTo(pos, target) { camTween = { t: 0, p0: camera.position.clone(), q0: controls.target.clone(), p1: V(...pos), q1: V(...target) }; }
 function captureScene(name) {
@@ -3035,22 +3035,7 @@ function renderScenes() {
   for (const sc of STARTERS) st.append(sceneRow(sc, [['Load', () => loadScene(sc), 'primary']]));
   $('#sceneForm').hidden = !scenesStore.canSave;
 }
-function sceneError(e) {
-  const code = e?.code;
-  if (code === 'quota_exceeded') return 'The scene shelf is full. Delete an old scene and try again.';
-  if (code === 'invalid_argument') return 'That scene is too big to save, usually because of large images. Remove an image and try again.';
-  if (code === 'revoked' || code === 'not_granted') return 'Saving is not available on this page any more.';
-  return 'The scene could not be saved. Try again in a moment.';
-}
-async function writeScene(data, id) {
-  if (scenesStore.backend === 'db') {
-    try {
-      const ref = id ? scenesStore.db.doc('scenes/' + id) : scenesStore.db.collection('scenes').doc();
-      await ref.set(data);
-      toast(id ? `Updated “${data.name}”.` : `Saved “${data.name}”.`);
-    } catch (e) { toast(sceneError(e), 4500); }
-    return;
-  }
+function writeScene(data, id) {
   const list = readLocalScenes();
   if (id) { const i = list.findIndex(s => s.id === id); if (i >= 0) list[i] = { ...data, id }; }
   else list.unshift({ ...data, id: 'l' + Date.now().toString(36) });
@@ -3058,32 +3043,15 @@ async function writeScene(data, id) {
   scenesStore.list = list; renderScenes();
   toast(id ? `Updated “${data.name}”.` : `Saved “${data.name}” in this browser.`);
 }
-async function deleteScene(id) {
-  if (scenesStore.backend === 'db') { try { await scenesStore.db.doc('scenes/' + id).delete(); } catch (e) { toast('That scene could not be deleted. Try again in a moment.'); } return; }
+function deleteScene(id) {
   const list = readLocalScenes().filter(s => s.id !== id); writeLocalScenes(list); scenesStore.list = list; renderScenes();
 }
 function useLocalScenes(note) {
   scenesStore.backend = 'local'; scenesStore.canSave = true; scenesStore.list = readLocalScenes();
   setSceneStatus(note); renderScenes();
 }
-async function initScenes() {
-  renderScenes();
-  let db = null, user = null;
-  try { if (window.claude?.use) [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) { db = null; }
-  if (!db) { useLocalScenes('Scenes are saved in this browser.'); return; }
-  scenesStore.db = db; scenesStore.backend = 'db';
-  try { scenesStore.canSave = user ? (await user.canEdit()) !== false : true; } catch (e) { scenesStore.canSave = true; }
-  setSceneStatus(scenesStore.canSave ? 'Scenes are saved with this page, so they follow you to any device.' : 'You can load these scenes. Only editors of this page can save new ones.');
-  let settled = false;
-  const timer = setTimeout(() => { if (!settled) setSceneStatus('Your saved scenes are taking a while to load. They will appear here when they arrive.'); }, 10000);
-  db.collection('scenes').orderBy('savedAt', 'desc').onSnapshot(snap => {
-    if (!snap.metadata.fromCache && !settled) {
-      settled = true; clearTimeout(timer);
-      setSceneStatus(scenesStore.canSave ? 'Scenes are saved with this page, so they follow you to any device.' : 'You can load these scenes. Only editors of this page can save new ones.');
-    }
-    scenesStore.list = snap.docs.map(d => ({ ...d.data(), id: d.id }));
-    renderScenes();
-  }, () => { clearTimeout(timer); useLocalScenes('Saved scenes could not be reached, so new scenes are kept in this browser for now.'); });
+function initScenes() {
+  useLocalScenes('Scenes are saved in this browser.');
 }
 $('#sceneForm').onsubmit = e => {
   e.preventDefault();
